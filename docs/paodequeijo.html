@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fábrica de Pão de Queijo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#2b1d12;color:#fff4e0;font-family:"Segoe UI",system-ui,sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden;user-select:none}
+header{background:#1a110a;padding:6px 14px;display:flex;gap:14px;align-items:center;font-size:14px}
+header a{color:#ffc857}header button{background:#4a3220;color:#fff;border:0;padding:4px 10px;border-radius:5px;cursor:pointer}
+#wrap{flex:1;display:grid;grid-template-columns:minmax(260px,32%) 1fr minmax(280px,30%);min-height:0}
+.col{overflow-y:auto;padding:10px}
+#esq{background:radial-gradient(circle at 50% 30%,#5a3b22,#2b1d12);text-align:center;display:flex;flex-direction:column;align-items:center}
+#total{font-size:30px;font-weight:800;margin-top:6px}
+#pps{color:#ffc857;margin-bottom:8px}
+#pao{width:min(240px,60vw);height:min(240px,60vw);border-radius:50%;border:0;cursor:pointer;font-size:min(140px,30vw);background:radial-gradient(circle at 35% 30%,#ffe29a,#e8a23a 55%,#b86f1c);box-shadow:0 8px 0 #7a4710,0 14px 30px #000a;transition:transform .05s;line-height:1;padding:0}
+#pao:active{transform:scale(.94)}
+#prog{width:90%;height:10px;background:#1a110a;border-radius:6px;margin-top:14px;overflow:hidden}#prog div{height:100%;background:#ffc857;width:0}
+#meta{font-size:12px;color:#d9b98a;margin-top:4px}
+#noticia{margin-top:auto;font-size:13px;color:#d9b98a;min-height:36px;padding-top:10px}
+#meio{background:#332316}
+.sec{font-weight:800;color:#ffc857;margin:6px 0}
+.up{display:inline-flex;width:46px;height:46px;align-items:center;justify-content:center;font-size:24px;background:#4a3220;border-radius:8px;margin:2px;cursor:pointer;position:relative}
+.up.nao{opacity:.4}.up:hover{outline:2px solid #ffc857}
+.conq{display:inline-flex;width:38px;height:38px;align-items:center;justify-content:center;font-size:20px;background:#3d2a1a;border-radius:8px;margin:2px;opacity:.3}.conq.ok{opacity:1;background:#6b4a22}
+#dir{background:#241810}
+.pred{display:flex;align-items:center;gap:10px;background:#3a291a;border-radius:8px;padding:7px 10px;margin-bottom:6px;cursor:pointer;border:2px solid transparent}
+.pred.nao{opacity:.5}.pred:not(.nao):hover{border-color:#ffc857}
+.pred .ic{font-size:28px;width:38px;text-align:center}.pred .nm{font-weight:700}.pred small{color:#d9b98a;display:block}
+.pred .qt{margin-left:auto;font-size:26px;font-weight:800;color:#ffffff55}
+.modo button{background:#4a3220;color:#fff;border:0;padding:3px 9px;border-radius:5px;cursor:pointer}.modo button.sel{background:#ffc857;color:#000}
+#dourado{position:fixed;font-size:56px;cursor:pointer;z-index:50;animation:flutua 1.2s ease-in-out infinite alternate;filter:drop-shadow(0 0 14px gold);display:none}
+@keyframes flutua{from{transform:scale(1) rotate(-6deg)}to{transform:scale(1.2) rotate(6deg)}}
+.flutuante{position:fixed;font-weight:800;color:#ffe29a;pointer-events:none;z-index:40;animation:sobe 1s ease-out forwards;text-shadow:0 2px 4px #000}
+@keyframes sobe{to{transform:translateY(-70px);opacity:0}}
+#toast{position:fixed;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px;z-index:60}
+#toast div{background:#ffc857;color:#2b1d12;padding:8px 12px;border-radius:8px;font-weight:700;box-shadow:0 4px 12px #0008}
+#efeito{position:fixed;top:44px;left:50%;transform:translateX(-50%);background:#c0392b;padding:4px 14px;border-radius:20px;font-weight:800;display:none;z-index:45}
+@media(max-width:900px){#wrap{grid-template-columns:1fr;overflow-y:auto}.col{overflow:visible}}
+</style></head><body>
+<header><a href="index.html">← Menu</a><b>🧀 Fábrica de Pão de Queijo</b><span id="tempo"></span>
+<span style="margin-left:auto"></span><button id="bSalvar">💾 Salvar</button><button id="bExp">Exportar</button><button id="bImp">Importar</button><button id="bZerar">Recomeçar</button></header>
+<div id="efeito"></div>
+<div id="wrap">
+ <div class="col" id="esq">
+  <div id="total">0</div><div style="font-size:13px">pães de queijo</div><div id="pps"></div>
+  <button id="pao">🧀</button>
+  <div id="prog"><div></div></div><div id="meta"></div>
+  <div id="prest" style="margin-top:12px"></div>
+  <div id="noticia"></div>
+ </div>
+ <div class="col" id="meio">
+  <div class="sec">⬆ Melhorias</div><div id="ups"></div>
+  <div class="sec" style="margin-top:14px">🏆 Conquistas (<span id="nconq">0</span>)</div><div id="conqs"></div>
+  <div class="sec" style="margin-top:14px">📊 Estatísticas</div><div id="stats" style="font-size:13px;line-height:1.6"></div>
+ </div>
+ <div class="col" id="dir">
+  <div class="modo">Comprar: <button data-q="1" class="sel">x1</button> <button data-q="10">x10</button> <button data-q="100">x100</button> <button data-q="0">Máx</button></div>
+  <div class="sec">🏭 Construções</div><div id="preds"></div>
+ </div>
+</div>
+<div id="dourado">🧀</div><div id="toast"></div>
+<script src="dados/progresso.js"></script>
+<script>window.YAURI_CHIP_POS='br'</script>
+<script src="shared.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+/* ---------- Dados do jogo ---------- */
+const PRED=[
+ {id:'forno',nome:'Forninho',ic:'🔥',custo:15,ps:0.1,desc:'Assa um pãozinho de vez em quando.'},
+ {id:'padeiro',nome:'Padeiro',ic:'👨‍🍳',custo:100,ps:1,desc:'Sabe a receita da família.'},
+ {id:'vaca',nome:'Vaquinha',ic:'🐄',custo:1100,ps:8,desc:'Fornece o leite fresquinho.'},
+ {id:'fazenda',nome:'Fazenda',ic:'🌾',custo:12000,ps:47,desc:'Minas Gerais inteirinha.'},
+ {id:'coop',nome:'Cooperativa',ic:'🤝',custo:130000,ps:260,desc:'Todo mundo ajudando.'},
+ {id:'fabrica',nome:'Fábrica',ic:'🏭',custo:1.4e6,ps:1400,desc:'Produção em escala industrial.'},
+ {id:'polvilho',nome:'Mina de Polvilho',ic:'⛏️',custo:2e7,ps:7800,desc:'Polvilho extraído das profundezas.'},
+ {id:'portal',nome:'Portal Mineiro',ic:'🌀',custo:3.3e8,ps:44000,desc:'Traz pães de outras dimensões.'},
+ {id:'tempo',nome:'Máquina do Tempo',ic:'⏳',custo:5.1e9,ps:260000,desc:'Assa pães do passado.'},
+ {id:'cond',nome:'Condensador de Queijo',ic:'🧪',custo:7.5e10,ps:1.6e6,desc:'Transforma energia em queijo.'},
+];
+const CRESC=1.15;
+const NOMES_GRANDES=['','mil','mi','bi','tri','quadri','quinti','sexti','septi','octi','noni','deci'];
+function fmt(n){
+  if(n<1000)return n<10&&n%1?n.toFixed(1):Math.floor(n).toString();
+  const e=Math.min(Math.floor(Math.log10(n)/3),NOMES_GRANDES.length-1);
+  const v=n/Math.pow(1000,e);
+  return (v<10?v.toFixed(2):v<100?v.toFixed(1):Math.floor(v))+' '+NOMES_GRANDES[e];
+}
+// Melhorias geradas automaticamente: dobram a produção de cada construção em certas quantidades
+const UPS=[];
+PRED.forEach((p,i)=>{[[1,10],[10,50],[25,500],[50,5000],[100,50000]].forEach(([q,m],k)=>{
+  UPS.push({id:'u_'+p.id+'_'+q,ic:p.ic,nome:p.nome+' turbinado '+(k+1),desc:'Dobra a produção de '+p.nome+'.',custo:p.custo*m,req:s=>s.q[p.id]>=q,efeito:s=>{s.mult[p.id]=(s.mult[p.id]||1)*2}});});});
+// Melhorias de clique
+[[100,'Dedo de ouro'],[500,'Mãos de fada'],[5000,'Pegada firme'],[50000,'Dedão de aço'],[5e6,'Toque lendário'],[5e8,'Mão divina']].forEach(([c,n],k)=>{
+  UPS.push({id:'c'+k,ic:'👆',nome:n,desc:'Dobra o valor do clique e dá +1% da produção por clique.',custo:c,req:s=>s.total>=c/2,efeito:s=>{s.clickMult*=2;s.clickPct+=0.01}});});
+// Melhorias globais
+[[1e4,'Receita secreta da vovó',1.1],[1e6,'Queijo curado',1.15],[1e8,'Polvilho azedo premium',1.2],[1e10,'Forno a lenha mineiro',1.25],[1e12,'Segredo de Minas',1.3]].forEach(([c,n,m],k)=>{
+  UPS.push({id:'g'+k,ic:'⭐',nome:n,desc:'Toda a produção +'+Math.round((m-1)*100)+'%.',custo:c,req:s=>s.total>=c/4,efeito:s=>{s.global*=m}});});
+
+const CONQ=[];
+[[1,'Primeiro pão'],[100,'Cestinha'],[1e3,'Padaria de bairro'],[1e4,'Fornada grande'],[1e5,'Famoso na cidade'],[1e6,'Milionário do queijo'],[1e7,'Rei do café da tarde'],[1e8,'Barão de Minas'],[1e9,'Bilionário'],[1e10,'Lenda mineira'],[1e12,'Trilionário'],[1e15,'Dono do universo']].forEach(([n,t])=>CONQ.push({ic:'🥇',nome:t,desc:'Asse '+fmt(n)+' pães no total.',ok:s=>s.total>=n}));
+[[1,10,'Primeira contratação'],[10,10,'Equipe formada'],[50,10,'Operação em massa']].forEach(([q,n,t])=>CONQ.push({ic:'🏅',nome:t,desc:'Tenha '+q+' de uma construção.',ok:s=>PRED.some(p=>s.q[p.id]>=q)}));
+CONQ.push({ic:'👆',nome:'Clicador',desc:'Clique 100 vezes.',ok:s=>s.cliques>=100},{ic:'👆',nome:'Dedo cansado',desc:'Clique 1.000 vezes.',ok:s=>s.cliques>=1000},{ic:'👆',nome:'Tendinite',desc:'Clique 10.000 vezes.',ok:s=>s.cliques>=1e4},
+ {ic:'✨',nome:'Sorte grande',desc:'Pegue 5 queijos dourados.',ok:s=>s.dourados>=5},{ic:'✨',nome:'Caçador de ouro',desc:'Pegue 25 queijos dourados.',ok:s=>s.dourados>=25},
+ {ic:'🔥',nome:'Renascido',desc:'Faça o Assar Lendário uma vez.',ok:s=>s.prestigios>=1},{ic:'🏭',nome:'Industrial',desc:'Tenha 10 tipos de construção.',ok:s=>PRED.every(p=>s.q[p.id]>0)});
+
+const NOTICIAS=['Catanduva inteira para para provar o pão de queijo do Guilherme Yauri.','IFSP Catanduva: aluno abre fábrica de pão de queijo no intervalo.','Guilherme Yauri é eleito Senhor Supremo do Universo do Queijo.','Professor pergunta quem está assando pão na aula. Era o Guizin.','Nego malandro oficializado pelo guetto agora vende pão de queijo premium.','Catanduva bate recorde de consumo de queijo por habitante.','Vovó diz que o segredo é o amor… e muito queijo.','Cientistas descobrem que pão de queijo é a 4ª refeição.','Mineiro "uai" 3 vezes e ganha um pão grátis.','Fila para o café da tarde dá a volta no quarteirão.','Vaquinha pede aumento. Produção segue estável.','Polvilho vira commodity: preços disparam.','Padeiros fazem greve por mais forninhos.','Turista descobre que não dá pra comer só um.','Queijo dourado avistado nos arredores!','Você sabia? Pão de queijo é naturalmente sem glúten.','Máquina do tempo traz pão de 1823. Ainda quentinho.'];
+
+/* ---------- Estado ---------- */
+function novo(){return {pao:0,total:0,totalGeral:0,cliques:0,q:{},comprados:{},conq:{},dourados:0,prestigios:0,lendarios:0,inicio:Date.now(),ultimo:Date.now()};}
+let S=novo(); let D={}; // D = valores calculados
+function carregar(txt){try{const v=JSON.parse(txt);if(v&&typeof v.pao==='number')return Object.assign(novo(),v);}catch(e){}return null;}
+function ler(){try{return localStorage.getItem('pdq_save');}catch(e){return null;}}
+function gravar(){S.ultimo=Date.now();try{localStorage.setItem('pdq_save',JSON.stringify(S));}catch(e){}}
+
+function recalcular(){
+  const s={q:S.q,mult:{},global:1,clickMult:1,clickPct:0,total:S.totalGeral};
+  UPS.forEach(u=>{if(S.comprados[u.id])u.efeito(s)});
+  const lend=1+S.lendarios*0.02;
+  let ps=0;PRED.forEach(p=>{ps+=(S.q[p.id]||0)*p.ps*(s.mult[p.id]||1)});
+  D.psBase=ps*s.global*lend;
+  D.clickMult=s.clickMult;D.clickPct=s.clickPct;D.lend=lend;
+}
+let bonusT=0,bonusM=1;
+function ps(){return D.psBase*(bonusT>0?bonusM:1);}
+function clique(){return (1*D.clickMult*D.lend+ps()*D.clickPct)*(bonusT>0&&bonusM>1?1:1);}
+function custoN(p,n){const q=S.q[p.id]||0;return p.custo*Math.pow(CRESC,q)*(Math.pow(CRESC,n)-1)/(CRESC-1);}
+let modo=1;
+function qtCompra(p){
+  if(modo>0)return modo;
+  let n=0;while(custoN(p,n+1)<=S.pao&&n<1000)n++;return Math.max(1,n);
+}
+
+/* ---------- Ações ---------- */
+function ganhar(n){S.pao+=n;S.total+=n;S.totalGeral+=n;}
+function aoClicar(e){
+  const v=clique();ganhar(v);S.cliques++;if(window.Yauri){Yauri.evento('pao_cliques');if(S.cliques%250===0)Yauri.ganhar(3,3,'cliques');}
+  const f=document.createElement('div');f.className='flutuante';f.textContent='+'+fmt(v);
+  f.style.left=(e.clientX-16+Math.random()*30)+'px';f.style.top=(e.clientY-30)+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),1000);
+  som(520+Math.random()*120,.04);
+}
+function comprarPred(p){
+  const n=qtCompra(p),c=custoN(p,n);
+  if(S.pao<c)return;S.pao-=c;S.q[p.id]=(S.q[p.id]||0)+n;recalcular();som(300,.08);desenhar();
+}
+function comprarUp(u){
+  if(S.comprados[u.id]||S.pao<u.custo)return;S.pao-=u.custo;S.comprados[u.id]=1;recalcular();som(700,.1);desenhar();
+}
+let ac=null;function som(f,d){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='triangle';g.gain.value=.05;o.connect(g);g.connect(ac.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.stop(ac.currentTime+d+.02);}catch(e){}}
+function toast(t){const d=document.createElement('div');d.textContent=t;const tb=$('toast');tb.appendChild(d);while(tb.children.length>4)tb.firstChild.remove();setTimeout(()=>d.remove(),4000);}
+
+/* ---------- Prestígio ---------- */
+function lendariosPossiveis(){return Math.floor(Math.cbrt(S.totalGeral/1e9));}   // total acumulado da vida toda
+function assarLendario(){
+  const novos=lendariosPossiveis()-S.lendarios;
+  if(novos<1)return;
+  if(!confirm('Assar Lendário: você recomeça do zero, mas ganha '+novos+' Queijo(s) Lendário(s). Cada um dá +2% de produção PARA SEMPRE. Continuar?'))return;
+  const keep={lendarios:S.lendarios+novos,prestigios:S.prestigios+1,conq:S.conq,dourados:S.dourados,totalGeral:S.totalGeral,cliques:S.cliques,inicio:S.inicio};
+  S=Object.assign(novo(),keep);recalcular();desenhar();gravar();toast('🔥 Você renasceu! +'+novos+' Queijo Lendário');
+}
+
+/* ---------- Queijo dourado ---------- */
+let proxDourado=60+Math.random()*60,vidaDourado=0;
+function surgirDourado(){
+  const d=$('dourado');d.style.left=(40+Math.random()*(innerWidth-120))+'px';d.style.top=(80+Math.random()*(innerHeight-200))+'px';d.style.display='block';vidaDourado=12;
+}
+$('dourado').onclick=()=>{
+  $('dourado').style.display='none';vidaDourado=0;S.dourados++;
+  const r=Math.random();
+  if(r<.45){bonusM=7;bonusT=30;ativarEfeito('🔥 Frenesi! Produção x7 por 30s');}
+  else if(r<.9){const g=Math.max(13,ps()*900);ganhar(g);toast('🍀 Sorte! Você ganhou '+fmt(g)+' pães');}
+  else{bonusM=777;bonusT=10;ativarEfeito('💥 SUPER FRENESI! x777 por 10s');}
+  som(900,.3);
+};
+function ativarEfeito(t){toast(t);}
+
+/* ---------- Desenho ---------- */
+function desenhar(){
+  $('total').textContent=fmt(S.pao);
+  $('pps').textContent='por segundo: '+fmt(ps())+(bonusT>0?'  🔥 x'+bonusM+' ('+Math.ceil(bonusT)+'s)':'');
+  // construções
+  const box=$('preds');box.innerHTML='';
+  PRED.forEach(p=>{
+    const n=qtCompra(p),c=custoN(p,n),q=S.q[p.id]||0;
+    const d=document.createElement('div');d.className='pred'+(S.pao>=c?'':' nao');
+    const mult=UPS.filter(u=>S.comprados[u.id]&&u.id.startsWith('u_'+p.id+'_')).length;
+    d.innerHTML=`<div class="ic">${p.ic}</div><div><div class="nm">${p.nome}</div><small>${n>1?'x'+n+' · ':''}💰 ${fmt(c)} · ${fmt(p.ps*Math.pow(2,mult))}/s cada</small></div><div class="qt">${q}</div>`;
+    d.title=p.desc;d.onmousedown=()=>comprarPred(p);box.appendChild(d);
+  });
+  // melhorias
+  const ub=$('ups');ub.innerHTML='';
+  const disp=UPS.filter(u=>!S.comprados[u.id]&&u.req({q:S.q,total:S.totalGeral})).sort((a,b)=>a.custo-b.custo).slice(0,14);
+  disp.forEach(u=>{const d=document.createElement('div');d.className='up'+(S.pao>=u.custo?'':' nao');d.textContent=u.ic;d.title=u.nome+' — '+u.desc+' (💰 '+fmt(u.custo)+')';d.onmousedown=()=>comprarUp(u);ub.appendChild(d);});
+  if(!disp.length)ub.innerHTML='<small style="color:#d9b98a">Compre construções para liberar melhorias.</small>';
+  // conquistas
+  $('conqs').innerHTML=CONQ.map((c,i)=>`<div class="conq${S.conq[i]?' ok':''}" title="${c.nome} — ${c.desc}">${c.ic}</div>`).join('');
+  $('nconq').textContent=Object.keys(S.conq).length+'/'+CONQ.length;
+  // estatísticas
+  const seg=(Date.now()-S.inicio)/1000;
+  $('stats').innerHTML=`Pães assados (esta fornada): <b>${fmt(S.total)}</b><br>Pães assados (total da vida): <b>${fmt(S.totalGeral)}</b><br>Cliques: <b>${S.cliques}</b> · valor do clique: <b>${fmt(clique())}</b><br>Queijos dourados pegos: <b>${S.dourados}</b><br>Queijos Lendários: <b>${S.lendarios}</b> (bônus +${S.lendarios*2}%)<br>Tempo de jogo: <b>${Math.floor(seg/3600)}h ${Math.floor(seg/60)%60}min</b>`;
+  // prestígio
+  const nv=lendariosPossiveis()-S.lendarios;
+  $('prest').innerHTML=nv>=1?`<button class="up" style="width:auto;padding:0 14px;font-size:15px;color:#fff" id="bPrest">🔥 Assar Lendário (+${nv})</button>`:`<small style="color:#d9b98a">Lendário: ${S.lendarios} · próximo com ${fmt(Math.pow(S.lendarios+1,3)*1e9)} pães na vida</small>`;
+  const bp=$('bPrest');if(bp)bp.onclick=assarLendario;
+  // progresso até a próxima conquista de total
+  const marcos=[1e2,1e3,1e4,1e5,1e6,1e7,1e8,1e9,1e10,1e11,1e12,1e13,1e14,1e15,1e18];
+  const prox=marcos.find(m=>S.total<m)||1e21;const ant=marcos[marcos.indexOf(prox)-1]||0;
+  $('prog').firstChild.style.width=Math.min(100,(S.total-ant)/(prox-ant)*100)+'%';$('meta').textContent='Próxima meta: '+fmt(prox)+' pães';
+  document.title='🧀 '+fmt(S.pao)+' — Pão de Queijo';
+}
+
+/* ---------- Loop ---------- */
+let ult=performance.now(),acc=0,tNot=0,tSave=0,tDesenho=0;
+function loop(agora){
+  const dt=Math.min(0.5,(agora-ult)/1000);ult=agora;
+  if(bonusT>0){bonusT-=dt;if(bonusT<=0){bonusT=0;bonusM=1;}}
+  ganhar(ps()*dt);
+  proxDourado-=dt;if(proxDourado<=0&&!vidaDourado){surgirDourado();proxDourado=90+Math.random()*120;}
+  if(vidaDourado>0){vidaDourado-=dt;if(vidaDourado<=0)$('dourado').style.display='none';}
+  CONQ.forEach((c,i)=>{if(!S.conq[i]&&c.ok({q:S.q,total:S.totalGeral,cliques:S.cliques,dourados:S.dourados,prestigios:S.prestigios})){S.conq[i]=1;toast('🏆 Conquista: '+c.nome);if(window.Yauri)Yauri.ganhar(5,8,'conquista');}});
+  if(window.Yauri&&!S.premium&&S.totalGeral>=1e6){S.premium=1;Yauri.conquista('pdq_premium','Pão de Queijo Yauri Premium desbloqueado!',150);Yauri.chuva('Pão de Queijo Yauri Premium 🧀',4)}
+  tNot-=dt;if(tNot<=0){$('noticia').textContent='📰 '+NOTICIAS[Math.floor(Math.random()*NOTICIAS.length)];tNot=12;}
+  tSave+=dt;if(tSave>10){tSave=0;gravar();}
+  tDesenho+=dt;if(tDesenho>0.2){tDesenho=0;desenhar();}
+  requestAnimationFrame(loop);
+}
+
+/* ---------- Início ---------- */
+$('pao').addEventListener('pointerdown',aoClicar);
+document.querySelectorAll('.modo button').forEach(b=>b.onclick=()=>{modo=+b.dataset.q;document.querySelectorAll('.modo button').forEach(x=>x.classList.toggle('sel',x===b));desenhar();});
+$('bSalvar').onclick=()=>{gravar();toast('💾 Jogo salvo!');};
+$('bExp').onclick=()=>{const t=btoa(unescape(encodeURIComponent(JSON.stringify(S))));prompt('Copie este código para guardar seu jogo:',t);};
+$('bImp').onclick=()=>{const t=prompt('Cole o código do seu jogo:');if(!t)return;let v=null;try{v=carregar(decodeURIComponent(escape(atob(t.trim()))));}catch(e){}if(v){S=v;recalcular();desenhar();gravar();toast('Jogo importado!');}else alert('Código inválido.');};
+$('bZerar').onclick=()=>{if(confirm('Apagar TUDO e recomeçar?')){S=novo();recalcular();desenhar();gravar();}};
+const salvo=ler();if(salvo){const v=carregar(salvo);if(v){S=v;}}
+recalcular();
+// progresso offline (50% da produção, no máximo 8 horas)
+if(salvo&&S.ultimo){const seg=Math.min(8*3600,(Date.now()-S.ultimo)/1000);if(seg>30&&D.psBase>0){const g=D.psBase*seg*0.5;ganhar(g);setTimeout(()=>toast('😴 Enquanto você estava fora, assamos '+fmt(g)+' pães!'),500);}}
+desenhar();requestAnimationFrame(loop);
+window.addEventListener('beforeunload',gravar);
+window.__pdq={S:()=>S,ganhar,recalcular,desenhar,PRED,UPS,comprarPred,surgirDourado};
+})();
+</script></body></html>

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YauriGames</title>
+<style>
+:root{--bg:#10151c;--ac:#7dffb0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#e8edf2;font-family:system-ui,Segoe UI,sans-serif;min-height:100vh;transition:background .3s}
+body.yauri-modo{background-image:radial-gradient(#ffd70018 1px,transparent 1px);background-size:22px 22px}
+header{text-align:center;padding:26px 12px 6px}
+#logo{font-size:38px;font-weight:900;letter-spacing:1px;cursor:pointer;user-select:none}
+#logo span{color:var(--ac)}
+#frase{color:#9aa7b4;margin:6px 0 0;min-height:22px}
+.barra{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+.barra button{background:#1d2530;color:#fff;border:1px solid #ffffff22;border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer;font-size:15px}
+.barra button:hover{border-color:var(--ac)}
+main{max-width:1000px;margin:0 auto;padding:0 14px 80px}
+h2{margin:26px 0 10px;font-size:18px;color:var(--ac);letter-spacing:.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.card{display:block;background:#1a212b;border:1px solid #ffffff14;border-radius:14px;padding:16px 14px;text-decoration:none;color:inherit;transition:.15s}
+.card:hover{transform:translateY(-3px);border-color:var(--ac);box-shadow:0 6px 20px #0006}
+.card .i{font-size:36px}.card b{display:block;margin-top:6px;font-size:16px}.card small{color:#9aa7b4}
+.tag{float:right;font-size:11px;background:var(--ac);color:#000;border-radius:6px;padding:1px 6px;font-weight:800}
+#cl{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:9700;padding:10px}
+#cl.on{display:flex}
+#clb{background:#161b23;border-radius:14px;width:min(760px,100%);max-height:92vh;display:flex;flex-direction:column;overflow:hidden}
+#clb header{padding:14px 18px;text-align:left;display:flex;justify-content:space-between;align-items:center;background:#0f1319}
+#clb header h3{margin:0}
+#clb header button{background:none;border:0;color:#fff;font-size:22px;cursor:pointer}
+#clc{overflow-y:auto;padding:6px 18px 20px;font-family:Consolas,ui-monospace,monospace;font-size:14px}
+.ver{margin-top:18px;border-left:3px solid var(--ac);padding-left:12px}
+.ver h4{margin:0;font-size:17px;color:#fff;font-family:system-ui}
+.ver .meta{color:#7d8a98;font-size:12px;margin:2px 0 8px}
+.ver .t{color:var(--ac)}
+.cm{margin:5px 0;line-height:1.45}
+.cm .p{display:inline-block;min-width:74px;font-weight:800;border-radius:5px;padding:0 6px;font-size:12px;margin-right:6px;text-align:center}
+.feat{background:#1f6f43}.fix{background:#a04a2a}.balance{background:#7a5a10}.refactor{background:#3a4f7a}.docs{background:#555}.perf{background:#6b3a7a}
+.cm ul{margin:3px 0 0 18px;padding:0;color:#b8c2cc}
+footer{text-align:center;color:#5d6a77;font-size:12px;padding:20px}
+</style>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1b1b2f"><link rel="apple-touch-icon" href="icone-192.png"><meta name="mobile-web-app-capable" content="yes"></head>
+<body data-ytema>
+<header>
+  <div id="logo">Yauri<span>Games</span></div>
+  <p id="frase"></p>
+</header>
+<div class="barra">
+  <button onclick="Yauri.abrir('perfil')">🙂 Perfil</button>
+  <button onclick="Yauri.abrir('missoes')">📅 Missões</button>
+  <button onclick="Yauri.abrir('loja')">🛒 Loja</button>
+  <button onclick="abrirCL()">📜 Changelog</button>
+  <button onclick="Yauri.abrir('config')">⚙ Config</button>
+</div>
+<main id="menu"></main>
+<footer>Tudo funciona offline. Aperte <b>`</b> (crase) se o professor chegar. 😎</footer>
+
+<div id="cl" onclick="if(event.target===this)fecharCL()">
+  <div id="clb">
+    <header><h3>📜 Changelog — YauriGames</h3><button onclick="fecharCL()">✕</button></header>
+    <div id="clc"></div>
+  </div>
+</div>
+
+<script src="dados/progresso.js"></script>
+<script src="shared.js"></script>
+<script src="dados/instalado.js"></script>
+<script src="atualizador.js"></script>
+<script>
+const CATEGORIAS = [
+  ['🕹 Solo (arcade)', [
+    ['snake.html','🐍','Snake','Mapas, power-ups e skins'],
+    ['2048.html','🔢','2048','Combine os blocos'],
+    ['tetris.html','🧱','Tetris','Hold, próxima peça e fantasma'],
+    ['flappy.html','🐤','Flappy','Aperte espaço e rezar'],
+    ['breakout.html','🧨','Breakout','Quebre todos os blocos','novo'],
+    ['invaders.html','👾','Invasores','Defenda a Terra','novo'],
+    ['dino.html','🦖','Dino Run','Pule os cactos','novo'],
+    ['sobrevivente.html','🧟','Sobrevivente','Aguente a horda, suba de nível','novo'],
+    ['campominado.html','💣','Campo Minado','Lógica pura','novo'],
+    ['memoria.html','🃏','Jogo da Memória','Ache os pares','novo'],
+  ]],
+  ['👥 Dois jogadores (mesmo teclado)', [
+    ['pong.html','🏓','Pong','1P ou 2P, power-ups, skins','2P'],
+    ['velha.html','⭕','Jogo da Velha','Contra amigo ou CPU','2P'],
+    ['ligue4.html','🔴','Ligue 4','Contra amigo ou CPU','2P'],
+    ['tanques.html','🪖','Tanques','Arena com tiros que quicam','2P'],
+  ]],
+  ['🧠 Estratégia e vício', [
+    ['YauriChess/index.html','♞','YauriChess','10 bots, treinador e revisão'],
+    ['paodequeijo.html','🧀','Fábrica de Pão de Queijo','Clicker sem fim'],
+    ['slimetd.html','🟢','Slime Defense','Tower defense com chefes'],
+    ['cidade.html','🏙️','Cidade Yauri','Construa sua cidade (idle)','novo'],
+    ['batalhanaval.html','⚓','Batalha Naval','Contra a CPU, 3 níveis','novo'],
+    ['comequeijo.html','🧀','Come-Queijo','Labirinto: fuja dos fiscais e coma tudo','novo'],
+    ['corrida.html','🏎️','Corrida','Fuga no trânsito ou 3000m contra rivais','novo'],
+  ]],
+  ['🃏 Cartas', [
+    ['truco.html','🃏','Truco','Paulista contra a CPU, com blefe','novo'],
+    ['poker.html','♠️','Poker','Texas Hold\'em contra a CPU','novo'],
+  ]],
+  ['🔤 Palavras e lógica', [
+    ['termo.html','🟩','Termo','6 modos: Dueto, Quarteto, palavra do dia','novo'],
+    ['sudoku.html','🔢','Sudoku','4 níveis, notas, dicas e desfazer','novo'],
+    ['cruzadas.html','✏️','Cruzadas e Caça-palavras','Cruzada nova a cada jogo','novo'],
+  ]],
+  ['💻 Programação', [
+    ['codigo.html','💻','YauriCode','Python, PHP, SQL, JavaScript, HTML, CSS, Git e Terminal jogando','novo'],
+  ]],
+  ['🎓 Estudos', [
+    ['enem.html','🎓','YauriENEM','ENEM e Provão Paulista: 9 matérias, do zero ao avançado','novo'],
+  ]],
+  ['🌍 Geografia', [
+    ['geografia.html','🌍','Geografia','Bandeiras, mapa, capitais e liste todos os países (estilo JetPunk)','novo'],
+  ]],
+];
+
+/* ---------- CHANGELOG (mais novo primeiro) ---------- */
+const CL = [
+ {v:'v4.0', t:'Setas, voz e sons', d:'2026-11-28 · 03:50', c:[
+  ['feat','YauriChess: desenhe setas e marque casas no tabuleiro, igual no chess.com',['Botão direito + arrastar = seta (cavalo faz seta em L)','Botão direito numa casa = marca/desmarca','Shift = vermelha · Ctrl = amarela · Alt = azul','No celular: botão ✏️ Desenhar','Clicar no tabuleiro ou jogar apaga os desenhos']],
+  ['feat','YauriChess: escolha a voz do treinador em Configurações (no Edge aparecem vozes "Natural", bem humanas)',[]],
+  ['feat','YauriChess: o treinador agora fala os comentários e dicas (liga/desliga em Configurações)',[]],
+  ['feat','YauriChess: sons novos e mais gostosinhos (madeira, captura, xeque, roque, promoção, vitória e derrota)',[]],
+ ]},
+ {v:'v3.9', t:'Trilhas por nível', d:'2026-11-17 · 18:00', c:[
+  ['feat','YauriCode: 70 fases e mais de 700 exercícios, agora organizados em Nível 1 (do zero), Nível 2 (intermediário) e Nível 3 (avançado)',['Python: recursão, POO, erros e algoritmos clássicos','PHP: closures, POO, formulários seguros, sessões e JSON','SQL: JOINs múltiplos, subconsultas, CTE, views, índices e transações','JavaScript: closures, async/await e classes · CSS: grid, animações · HTML: semântica e SEO','Git: rebase, stash, PRs e tags · Terminal: shell script, processos, SSH']],
+  ['feat','YauriENEM: 81 fases e 620 questões por nível, com Redação, Inglês/Espanhol, Trigonometria, Logaritmos, Física moderna, Eletroquímica, Biotecnologia, Geopolítica e mais',[]],
+  ['fix','O executor de JavaScript agora espera Promises e timers curtos antes de mostrar o resultado',[]],
+ ]},
+ {v:'v3.8', t:'YauriENEM', d:'2026-11-17 · 12:00', c:[
+  ['feat','Novo jogo: YauriENEM — estude pro ENEM e pro Provão Paulista jogando',['9 matérias: Matemática, Linguagens, Física, Química, Biologia, História, Geografia, Filosofia/Sociologia e Simulados','52 fases com aula curta, 400+ questões, chefão, vidas, combo, desafio do dia, treino infinito e revisão de erros']],
+  ['fix','O Quiz ENEM antigo saiu: as perguntas dele viraram os Simulados do YauriENEM',[]],
+ ]},
+ {v:'v3.7', t:'Atualização sem configurar', d:'2026-11-16 · 21:00', c:[
+  ['feat','O botão 🔄 Atualizações já vem com o endereço oficial das atualizações: não precisa colar nada',[]],
+ ]},
+ {v:'v3.6', t:'YauriCode', d:'2026-11-16 · 21:30', c:[
+  ['feat','Novo jogo: YauriCode — aprenda Python, PHP e SQL jogando',['4 trilhas (Python, PHP, SQL e PHP + SQL) com 32 fases, aula curta antes de cada uma e chefão no final','Mais de 340 exercícios: o que esse código imprime, complete a lacuna, ache o bug, ordene as linhas, escreva o código','Python e SQL rodam de verdade no navegador, offline: você escreve e o jogo confere o resultado','Treino infinito com questões geradas na hora, Desafio do dia, Revisão de erros, patentes, vidas, combos e estrelas','Integrado com moedas, conquistas e missões do menu; progresso salvo no pendrive']],
+ ]},
+ {v:'v3.5', t:'Correção do Iniciar.bat', d:'2026-11-16 · 18:27', c:[
+  ['fix','Iniciar.bat: corrigido o erro de assinatura no Windows PowerShell antigo ("Curve")',[]],
+ ]},
+ {v:'v3.4', t:'Iniciar.bat instala sozinho', d:'2026-11-16 · 19:40', c:[
+  ['feat','Iniciar.bat virou um instalador de arquivo único',['Se a pasta YauriGames não existir ao lado dele, baixa e instala o jogo inteiro (zip verificado por assinatura e hash)','Sem internet, instala a partir do YauriGames_base.zip se ele estiver ao lado','Com a pasta já instalada, só baixa o que mudou e abre o jogo','Dá para mandar só o Iniciar.bat para um amigo: duplo clique e o jogo aparece']],
+  ['feat','Publicação pensada para GitHub Pages: a pasta de atualização agora traz o zip completo e o hash dele no manifesto assinado',[]],
+ ]},
+ {v:'v3.3', t:'Iniciar.bat', d:'2026-11-16 · 19:10', c:[
+  ['feat','Launcher automático para Windows: dê duplo clique em Iniciar.bat e pronto',['Procura atualização, confere a assinatura, baixa só o que mudou, grava no pendrive e abre o jogo','Não pede permissão de pasta e funciona com qualquer navegador padrão','Se estiver sem internet ou algo falhar, abre o jogo normalmente do jeito que está','O endereço das atualizações vem de dados/atualizacao.txt (ou do que você salvou no menu, se o progresso estiver sincronizado)']],
+ ]},
+ {v:'v3.2', t:'Atualização Automática', d:'2026-11-16 · 18:30', c:[
+  ['feat','Sistema de atualização automática com 1 clique (botão 🔄 Atualizações no menu)',['O jogo procura sozinho uma nova versão no endereço que você configurar e avisa com uma barra azul','Só baixa os arquivos que mudaram, confere a integridade de cada um e grava direto na pasta do pendrive','Atualizações são assinadas digitalmente: se não forem suas, o jogo recusa','Nunca mexe no seu progresso (dados/progresso.js)','Plano B: botão para baixar o zip da versão em qualquer navegador']],
+  ['fix','O recorde do Come-Queijo agora também vai junto no progresso do pendrive',[]],
+ ]},
+ {v:'v3.1', t:'Patch Benjamin', d:'2026-11-11 · 20:30', c:[
+  ['feat','Novo jogo: Come-Queijo, labirinto estilo clássico com 4 fiscais de IA diferente',['Professor persegue direto, Coordenadora emboscada, Inspetor flanqueia e o Diretor desiste quando chega perto','Pimentas 🌶️ deixam os fiscais com medo: dá pra comê-los em sequência valendo cada vez mais','Túnel lateral, frutas bônus, vida extra a cada 10 mil pontos e fases cada vez mais rápidas','Paga moedas, tem recorde e missão própria']],
+  ['fix','Baú diário: era possível clicar várias vezes sem sair da tela e ganhar moedas infinitas',['Agora o baú trava no primeiro clique e só abre uma vez por dia']],
+  ['fix','Batalha Naval: não dava para posicionar os navios com o mouse',['O tabuleiro era redesenhado ao passar o mouse e o clique se perdia; agora o clique funciona e dá para escolher a posição manualmente']],
+  ['fix','Corrida: havia momentos em que era impossível desviar',['O trânsito agora anda em velocidade constante e nunca bloqueia mais de 2 pistas em uma mesma faixa de 40 m','Carros que você já bateu viram fantasmas translúcidos em vez de serem empurrados para a frente']],
+  ['fix','Truco: a manilha não aparecia em algumas partidas',['Agora a manilha fica fixa na tela ao lado da vira, junto com a ordem dos naipes']],
+  ['fix','Caça-palavras: não dava para selecionar a palavra encontrada',['O grid era refeito a cada movimento do mouse e a seleção se perdia; agora arrastar funciona (inclusive no toque)']],
+  ['feat','Cidade Yauri com visual novo: ilha 3D, árvores e flores, janelas que acendem à noite, telhados, chaminés soltando fumaça, antenas e céu em degradê',[]],
+ ]},
+ {v:'v3.0', t:'Vício Total', d:'2026-11-09 · 23:30', c:[
+  ['feat','Progresso salvo no pendrive: o jogo grava tudo na pasta dados/ e restaura ao abrir em outro PC',['Botão no perfil: "Conectar pasta" (Chrome/Edge pedem 1 permissão por sessão)','Exportar / Importar progresso como arquivo, para qualquer navegador','Ao abrir, lê dados/progresso.js sozinho e restaura moedas, conquistas e recordes']],
+  ['feat','Sistemas de vício: sequência diária, baú diário, passe do mês, desafio semanal, ranking local e itens raros ✨',['Sequência de login com bônus crescente (dia 7 = bônus gordo)','25 conquistas em vários níveis e 5 recordes por jogo','Itens raros só saem de baú, passe, desafio semanal ou conquista','Queijo 🧀 escondido em algum lugar do menu']],
+  ['feat','Novos jogos: Termo (6 modos), Sudoku, Cruzadas e Caça-palavras, Truco, Poker, Corrida',['Termo com milhares de palavras de 4, 5 e 6 letras, Dueto, Quarteto e Palavra do dia','Sudoku gerado na hora, sempre com solução única','Cruzada nova a cada jogo a partir de ~430 palavras com dica','Truco paulista com truco/seis/nove/doze e blefe da CPU','Poker Texas Hold\'em heads-up com blinds crescentes','Corrida: fuga infinita ou 3000 m contra 3 rivais, com nitro e escudo']],
+  ['feat','Geografia: bandeiras, país no mapa, capitais e listar todos (estilo JetPunk)',['197 países com bandeiras e mapa-múndi 100% offline, nomes com apelidos aceitos','Mapa com zoom e arrastar, foco por continente, dicas e pontuação','Modo digitando ou múltipla escolha']],
+  ['fix','Cidade Yauri: renda não ficava zerada sem usina; agora tem renda base, cidade inicial e dica na tela',[]],
+  ['feat','Sobrevivente reescrito: 6 heróis, 6 armas, passivas, esquiva, chefes, hordas e ímãs de XP',[]],
+  ['fix','Chip de moedas/nível saiu de cima das dicas dos jogos (canto configurável e arrastável)',[]],
+ ]},
+ {v:'v2.2', t:'YauriGames', d:'2026-11-09 · 22:50', c:[
+  ['refactor','Pacote renomeado de "Jogos do Guizin" para YauriGames (menu, título e LEIAME)',[]],
+ ]},
+ {v:'v2.1', t:'Cidade e Navios', d:'2026-11-09 · 22:50', c:[
+  ['feat','Cidade Yauri: city builder idle em visão isométrica, estilo Cities: Skylines',['15 construções (casas, prédios, fábricas, usinas, parques, escola, hospital, shopping…)','Energia, empregos, poluição e felicidade afetam a população e a renda','Parque ao lado de casa dá bônus; fábrica ao lado de casa atrapalha','Compre terrenos, melhore prédios até o nível 5 e suba de Vila até Megalópole','Marcos: IFSP Catanduva e Estádio Yauri','Renda offline (até 8h), ciclo dia/noite e bônus 💰 clicáveis','Salva automático']],
+  ['feat','Batalha Naval: posicione a frota (manual ou aleatório) e enfrente a CPU',['3 dificuldades: Fácil (aleatória), Normal (caça e persegue), Difícil (calcula probabilidades)','Moedas por vitória e conquista "Almirante do Universo"']],
+  ['docs','Menu atualizado com os dois jogos novos',[]],
+ ]},
+ {v:'v2.0', t:'Guilherme Yauri Edition', d:'2026-11-09 · 22:30', c:[
+  ['feat','Camada compartilhada: perfil, nível, XP e Yauri Coins entre todos os jogos',['Loja com cosméticos: temas do menu, cursores, skins de Snake/Pong/Tetris, tabuleiros do xadrez, mapas do Slime Defense, avatares e títulos','Perfil com nome, avatar, título e conquistas secretas','3 missões diárias novas todo dia + bônus diário de login']],
+  ['feat','Easter eggs por todo canto',['Código Konami no menu: chuva de "Guilherme Yauri"','Clicar 7x no logo abre a sala secreta','Digitar "yauri" liga o Modo Yauri; "guizin" chama o Senhor Supremo','Tecla ` (crase) esconde tudo atrás de uma redação do ENEM (modo chefe)','Frases aleatórias no menu']],
+  ['feat','Pong agora tem 2 jogadores (W/S vs ↑/↓), modo CPU, power-ups opcionais e skins',[]],
+  ['feat','Jogos 2P novos: Jogo da Velha, Ligue 4 e Tanques (tiros que quicam)',[]],
+  ['feat','Jogos novos: Campo Minado, Jogo da Memória, Breakout, Invasores, Dino Run, Sobrevivente e Quiz ENEM',[]],
+  ['feat','Snake, Tetris, Flappy e 2048 melhorados',['Snake: mapas com obstáculos, power-ups e skins','Tetris: próxima peça, hold, peça fantasma e níveis','Flappy e 2048: pagam moedas e contam para missões']],
+  ['feat','YauriChess: bot "Guizin", chefe "Senhor Supremo", tabuleiros roxo e dourado, moedas por vitória',[]],
+  ['feat','Fábrica de Pão de Queijo: conquista "Pão de Queijo Yauri Premium", notícias com Catanduva/IFSP, moedas e XP',[]],
+  ['feat','Slime Defense: chefe com a cara do Guilherme, mapas Neon e Gelo, moedas por rodada',[]],
+  ['feat','Menu redesenhado em categorias, com Perfil, Missões, Loja e este Changelog',[]],
+  ['refactor','Todos os jogos agora incluem shared.js (volume global, mute e sons)',[]],
+ ]},
+ {v:'v1.5', t:'Balanceamento', d:'2026-11-09 · 15:40', c:[
+  ['balance','Slime Defense: torres mais fortes e ondas menores e mais lentas',['Dano e cadência das torres aumentados','Bônus de rodada = 120 + 8 por rodada','HP de chefe = (100 + k²·75) × multiplicador','Vazamento de chefe limitado a 50 de vida']],
+  ['fix','Fábrica de Pão de Queijo: cliques perdidos nas listas',['Compras agora usam mousedown','Máximo de 4 avisos na tela ao mesmo tempo']],
+ ]},
+ {v:'v1.4', t:'Clicker e Tower Defense', d:'2026-11-09 · 15:30', c:[
+  ['feat','Fábrica de Pão de Queijo: clicker com construções, upgrades, queijo dourado, prestígio e notícias',[]],
+  ['feat','Slime Defense: tower defense com 4 torres, upgrades, 3 mapas, chefes e 3 dificuldades',[]],
+ ]},
+ {v:'v1.3', t:'Rebatizado', d:'2026-11-09 · 10:25', c:[
+  ['refactor','Xadrez renomeado para YauriChess (logo, título e LEIAME)',[]],
+ ]},
+ {v:'v1.2', t:'YauriChess', d:'2026-11-09 · 10:00', c:[
+  ['feat','Xadrez offline com 10 bots por nível, do iniciante até 2500+',['Stockfish 19 rodando 100% offline (WASM embutido, com fallback asm.js)','Todas as regras: roque, en passant, promoção, empate por repetição e relógio']],
+  ['feat','Treinador: dicas, comentários de cada lance, alertas de peça pendurada, garfos e cravadas',[]],
+  ['feat','Revisão da partida com precisão, gráfico de vantagem e classificação (Brilhante, Ótimo, Erro, Capivarada…)',[]],
+  ['feat','40 puzzles táticos verificados e biblioteca de aberturas',[]],
+  ['docs','LEIAME.txt com instruções para o pendrive',[]],
+ ]},
+ {v:'v1.0', t:'Primeira versão', d:'2026-11-09 · 09:30', c:[
+  ['feat','Pacote inicial com Snake, 2048, Tetris, Flappy e Pong',[]],
+  ['feat','Menu único em HTML, tudo roda offline direto do pendrive',[]],
+ ]},
+];
+
+function montarMenu(){
+  const m=document.getElementById('menu');
+  m.innerHTML=CATEGORIAS.map(([nome,jogos])=>`<h2>${nome}</h2><div class="grid">${jogos.map(j=>`<a class="card" href="${j[0]}">${j[4]?`<span class="tag">${j[4]}</span>`:''}<div class="i">${j[1]}</div><b>${j[2]}</b><small>${j[3]}</small></a>`).join('')}</div>`).join('');
+}
+function montarCL(){
+  document.getElementById('clc').innerHTML=CL.map(r=>`<div class="ver"><h4>${r.v} — ${r.t}</h4><div class="meta">${r.d}</div>${r.c.map(([tipo,txt,lista])=>`<div class="cm"><span class="p ${tipo}">${tipo}:</span>${txt}${lista.length?`<ul>${lista.map(l=>`<li>${l}</li>`).join('')}</ul>`:''}</div>`).join('')}</div>`).join('');
+}
+function abrirCL(){document.getElementById('cl').classList.add('on')}
+function fecharCL(){document.getElementById('cl').classList.remove('on')}
+
+montarMenu(); montarCL();
+const fr=document.getElementById('frase'); fr.textContent=Yauri.frase();
+setInterval(()=>{fr.textContent=Yauri.frase()},6000);
+let cliques=0,tc;
+document.getElementById('logo').onclick=()=>{cliques++;clearTimeout(tc);tc=setTimeout(()=>cliques=0,2000);if(cliques>=7){cliques=0;Yauri.sala()}};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')fecharCL()});
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body>
+</html>

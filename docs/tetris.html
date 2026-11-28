@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Tetris</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#111;color:#eee;font-family:system-ui,sans-serif;text-align:center}
+#w{display:flex;gap:14px;justify-content:center;align-items:flex-start;margin-top:8px}
+canvas{background:#000;border:3px solid #0af}
+.lado{width:110px;text-align:left}.lado h4{margin:4px 0;color:#0af}
+a{color:#0af;text-decoration:none;font-weight:700}
+</style></head><body>
+<h2 style="margin:10px 0 0">🧱 Tetris</h2>
+<div id="w">
+ <div class="lado"><h4>HOLD (C)</h4><canvas id="h" width="96" height="72" style="border-width:2px"></canvas></div>
+ <canvas id="c" width="240" height="480"></canvas>
+ <div class="lado"><h4>PRÓXIMA</h4><canvas id="n" width="96" height="72" style="border-width:2px"></canvas>
+  <h4>PONTOS</h4><div id="s">0</div><h4>LINHAS</h4><div id="l">0</div><h4>NÍVEL</h4><div id="v">1</div><h4>RECORDE</h4><div id="r">0</div></div>
+</div>
+<p style="font-size:13px">← → mover · ↑ girar · ↓ descer · Espaço queda · C guarda peça · R reinicia · <a href="index.html">← Menu</a></p>
+<script src="dados/progresso.js"></script>
+<script src="shared.js"></script>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),hc=document.getElementById('h').getContext('2d'),nc=document.getElementById('n').getContext('2d'),W=10,H=20,S=24;
+const shapes={I:[[1,1,1,1]],O:[[1,1],[1,1]],T:[[0,1,0],[1,1,1]],S:[[0,1,1],[1,1,0]],Z:[[1,1,0],[0,1,1]],J:[[1,0,0],[1,1,1]],L:[[0,0,1],[1,1,1]]};
+const ORD=['I','O','T','S','Z','J','L'];
+const cor=k=>Yauri.eq('tetris').d.cores[ORD.indexOf(k)];
+let grid,p,score,lines,over,last,acc,dropMs,fila,hold,usouHold,nivel,rec=0;
+try{rec=+localStorage.getItem('tetrisBest')||0}catch(e){}
+const rot=m=>m[0].map((_,i)=>m.map(r=>r[i]).reverse());
+function saco(){const a=ORD.slice().sort(()=>Math.random()-.5);return a}
+function proxima(){if(fila.length<4)fila.push(...saco());return fila.shift()}
+function nova(k){p={k,m:shapes[k],x:Math.floor((W-shapes[k][0].length)/2),y:0};if(hit(p.m,p.x,p.y))fimJogo()}
+function hit(m,px,py){return m.some((r,i)=>r.some((v,j)=>v&&(px+j<0||px+j>=W||py+i>=H||(py+i>=0&&grid[py+i][px+j]))))}
+function lock(){
+  p.m.forEach((r,i)=>r.forEach((v,j)=>{if(v&&p.y+i>=0)grid[p.y+i][p.x+j]=p.k}));
+  let n=0;for(let i=H-1;i>=0;i--){if(grid[i].every(v=>v)){grid.splice(i,1);grid.unshift(Array(W).fill(0));n++;i++}}
+  if(n){lines+=n;score+=[0,100,300,500,800][n]*nivel;nivel=1+Math.floor(lines/10);dropMs=Math.max(90,600-(nivel-1)*55);for(let k=0;k<n;k++)Yauri.evento('tetris_linhas');Yauri.beep(500+n*120,.12,'square')}
+  usouHold=false;nova(proxima());painel()}
+function painel(){
+  document.getElementById('s').textContent=score;document.getElementById('l').textContent=lines;document.getElementById('v').textContent=nivel;document.getElementById('r').textContent=rec;
+  mini(nc,fila[0]);mini(hc,hold)}
+function mini(g,k){g.fillStyle='#000';g.fillRect(0,0,96,72);if(!k)return;const m=shapes[k];g.fillStyle=cor(k);m.forEach((r,i)=>r.forEach((v,j)=>{if(v)g.fillRect(48-m[0].length*10+j*20+1,36-m.length*10+i*20+1,18,18)}))}
+function fimJogo(){
+  over=true;
+  if(score>rec){rec=score;try{localStorage.setItem('tetrisBest',rec)}catch(e){}}
+  if(lines>0)Yauri.recorde('tetris','🧱 Tetris',score);if(lines>0)Yauri.ganhar(Math.floor(score/150)+lines,lines*3,'Tetris');
+}
+function reset(){grid=Array.from({length:H},()=>Array(W).fill(0));score=0;lines=0;nivel=1;over=false;dropMs=600;acc=0;last=performance.now();fila=saco();hold=null;usouHold=false;nova(proxima());painel()}
+function down(){if(!hit(p.m,p.x,p.y+1))p.y++;else lock()}
+function guarda(){if(usouHold||over)return;usouHold=true;const k=p.k;if(hold){nova(hold)}else nova(proxima());hold=k;painel();Yauri.beep(350,.05)}
+function bloco(g,i,j,c,a){g.globalAlpha=a||1;g.fillStyle=c;g.fillRect(j*S+1,i*S+1,S-2,S-2);g.globalAlpha=1}
+function draw(){
+  x.fillStyle='#000';x.fillRect(0,0,240,480);
+  grid.forEach((r,i)=>r.forEach((v,j)=>{if(v)bloco(x,i,j,cor(v))}));
+  if(!over){
+    let gy=p.y;while(!hit(p.m,p.x,gy+1))gy++;
+    p.m.forEach((r,i)=>r.forEach((v,j)=>{if(v)bloco(x,gy+i,p.x+j,cor(p.k),.25)}));
+    p.m.forEach((r,i)=>r.forEach((v,j)=>{if(v)bloco(x,p.y+i,p.x+j,cor(p.k))}));
+  }else{x.fillStyle='rgba(0,0,0,.7)';x.fillRect(0,0,240,480);x.fillStyle='#fff';x.font='26px system-ui';x.textAlign='center';x.fillText('Game Over',120,230);x.font='14px system-ui';x.fillText('Aperte R para jogar de novo',120,255)}
+}
+function tick(t){
+  if(!over){acc+=t-last;while(acc>dropMs){down();acc-=dropMs}}
+  last=t;draw();requestAnimationFrame(tick)
+}
+addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if(k=='r'){reset();return}
+  if(over)return;
+  if(k=='arrowleft'||k=='a'){if(!hit(p.m,p.x-1,p.y))p.x--}
+  else if(k=='arrowright'||k=='d'){if(!hit(p.m,p.x+1,p.y))p.x++}
+  else if(k=='arrowdown'||k=='s'){down()}
+  else if(k=='arrowup'||k=='w'){const r=rot(p.m);for(const dx of [0,-1,1,-2,2]){if(!hit(r,p.x+dx,p.y)){p.m=r;p.x+=dx;Yauri.beep(450,.03);break}}}
+  else if(k==' '){while(!hit(p.m,p.x,p.y+1))p.y++;lock()}
+  else if(k=='c'||k=='shift'){guarda()}
+  if(k.startsWith('arrow')||k==' ')e.preventDefault();
+});
+window.__tet={get st(){return{score,lines,over,nivel,hold,prox:fila[0]}},reset,down,guarda};
+reset();requestAnimationFrame(tick);
+</script></body></html>

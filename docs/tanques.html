@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Tanques</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#0b0e13;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+a.v{position:fixed;top:8px;left:10px;color:#9ab;text-decoration:none;font-weight:700}
+h1{margin:14px 0 6px}canvas{background:#1c2a1c;border:2px solid #333;border-radius:8px;max-width:96vw}
+small{color:#889;margin:8px;text-align:center}
+</style></head><body>
+<a class="v" href="index.html">← Menu</a>
+<h1>🪖 Tanques</h1>
+<div style="margin:4px"><button id="modo" style="background:#2d6a4f;color:#fff;border:0;border-radius:8px;padding:8px 16px;font-weight:700;cursor:pointer">🤖 Contra a CPU (clique ou M para trocar)</button></div>
+<canvas id="c" width="800" height="500"></canvas>
+<small>Jogador 1 (verde): W/S anda · A/D gira · F atira &nbsp;|&nbsp; Jogador 2 (laranja): ↑/↓ anda · ←/→ gira · Enter ou . atira (só no modo 2 jogadores)<br>Os tiros quicam nas paredes (até 4 quicadas). Primeiro a 5 vence. Enter recomeça.</small>
+<script src="dados/progresso.js"></script>
+<script src="shared.js"></script>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=800,H=500;
+const PAREDES=[[0,0,800,10],[0,490,800,10],[0,0,10,500],[790,0,10,500],[200,100,20,160],[580,240,20,160],[360,200,80,20],[360,300,80,20],[100,380,120,20],[580,100,120,20]];
+let T,tiros,placar=[0,0],fim=false,espera=0,msg='',cpu=true,ia={t:0,dir:0};
+function troca(){cpu=!cpu;document.getElementById('modo').textContent=cpu?'🤖 Contra a CPU (clique ou M para trocar)':'👥 2 Jogadores (clique ou M para trocar)';placar=[0,0];fim=false;rodada()}
+document.getElementById('modo').onclick=e=>{troca();e.target.blur()};
+const K={};
+addEventListener('keydown',e=>{K[e.key.toLowerCase()]=1;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault();
+  if(e.key==='Enter'&&fim){placar=[0,0];fim=false;rodada()}
+  if(e.key.toLowerCase()==='m')troca();
+  if(!fim&&espera<=0){if(e.key.toLowerCase()==='f')atira(0);if(!cpu&&(e.key==='Enter'||e.key==='.'))atira(1)}});
+addEventListener('keyup',e=>K[e.key.toLowerCase()]=0);
+function rodada(){T=[{x:70,y:250,a:0,vivo:1,cor:'#4ade80'},{x:730,y:250,a:Math.PI,vivo:1,cor:'#fb923c',cd:30}];tiros=[];espera=0;msg=''}
+function atira(i){const t=T[i];if(!t.vivo)return;if(tiros.filter(b=>b.d===i).length>=3)return;
+  tiros.push({x:t.x+Math.cos(t.a)*24,y:t.y+Math.sin(t.a)*24,vx:Math.cos(t.a)*5,vy:Math.sin(t.a)*5,d:i,q:0,vida:420});Yauri.beep(300,.08,'square')}
+const nang=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
+function livre(a,b){const n=14;for(let i=1;i<n;i++){if(bate(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n,3))return false}return true}
+function cerebro(){const me=T[1],al=T[0];if(!me.vivo||!al.vivo)return[0,0,0,0];
+  const diff=nang(Math.atan2(al.y-me.y,al.x-me.x)-me.a),dist=Math.hypot(al.x-me.x,al.y-me.y),ok=livre(me,al);
+  ia.t--;if(ia.t<=0){ia.t=40+Math.random()*50;ia.dir=Math.random()<.5?-1:1}
+  let f=0,b=0,l=0,r=0;
+  if(ok){if(diff<-.07)l=1;else if(diff>.07)r=1;if(dist>200)f=1;else if(dist<110)b=1;else if(Math.sin(ia.t/9)>0)f=1;
+    if(Math.abs(diff)<.11&&me.cd<=0&&Math.random()<.07){atira(1);me.cd=45}}
+  else{f=1;if(ia.dir<0)l=1;else r=1;if(Math.random()<.01&&me.cd<=0){atira(1);me.cd=60}}
+  for(const t of tiros){if(t.d!==1&&Math.hypot(t.x-me.x,t.y-me.y)<70){if(Math.random()<.6)f=1,b=0}}
+  return[f,b,l,r]}
+function bate(x,y,r){return PAREDES.some(p=>x+r>p[0]&&x-r<p[0]+p[2]&&y+r>p[1]&&y-r<p[1]+p[3])}
+function passo(){
+  if(fim)return;
+  if(espera>0){espera--;if(espera===0){rodada()}return}
+  if(T[1].cd>0)T[1].cd--;const c=[[K.w,K.s,K.a,K.d],cpu?cerebro():[K.arrowup,K.arrowdown,K.arrowleft,K.arrowright]];
+  T.forEach((t,i)=>{if(!t.vivo)return;const[f,b,l,r]=c[i];
+    if(l)t.a-=.07;if(r)t.a+=.07;
+    const v=(f?2.4:0)-(b?1.8:0);
+    const nx=t.x+Math.cos(t.a)*v,ny=t.y+Math.sin(t.a)*v;
+    if(!bate(nx,t.y,14))t.x=nx;if(!bate(t.x,ny,14))t.y=ny});
+  for(const b of tiros){
+    b.x+=b.vx;if(bate(b.x,b.y,3)){b.x-=b.vx;b.vx*=-1;b.q++;Yauri.beep(200,.03)}
+    b.y+=b.vy;if(bate(b.x,b.y,3)){b.y-=b.vy;b.vy*=-1;b.q++;Yauri.beep(200,.03)}
+    b.vida--;
+    T.forEach((t,i)=>{if(t.vivo&&Math.hypot(b.x-t.x,b.y-t.y)<15&&!(b.d===i&&b.vida>400)){t.vivo=0;b.vida=0;Yauri.beep(100,.35,'sawtooth');
+      const ven=1-i;placar[ven]++;espera=90;msg='Ponto do jogador '+(ven+1)+'!';
+      if(placar[ven]>=5){fim=true;msg='🏆 Jogador '+(ven+1)+' venceu!';Yauri.evento('tanques_vitoria');Yauri.ganhar(20,15,'Tanques')}}})}
+  tiros=tiros.filter(b=>b.vida>0&&b.q<=4);
+}
+function desenha(){
+  ctx.fillStyle='#1c2a1c';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#5b6b5b';PAREDES.forEach(p=>ctx.fillRect(...p));
+  T.forEach(t=>{if(!t.vivo){ctx.font='26px serif';ctx.textAlign='center';ctx.fillText('💥',t.x,t.y+8);return}
+    ctx.save();ctx.translate(t.x,t.y);ctx.rotate(t.a);ctx.fillStyle=t.cor;ctx.fillRect(-14,-11,28,22);ctx.fillStyle='#0008';ctx.fillRect(0,-3,22,6);ctx.restore()});
+  ctx.fillStyle='#fff';tiros.forEach(b=>{ctx.beginPath();ctx.arc(b.x,b.y,3,0,7);ctx.fill()});
+  ctx.font='bold 24px system-ui';ctx.textAlign='left';ctx.fillStyle='#4ade80';ctx.fillText(placar[0],20,36);ctx.textAlign='right';ctx.fillStyle='#fb923c';ctx.fillText(placar[1],W-20,36);
+  if(msg){ctx.textAlign='center';ctx.fillStyle='#ffd700';ctx.font='bold 34px system-ui';ctx.fillText(msg,W/2,60);if(fim){ctx.font='18px system-ui';ctx.fillText('Enter para jogar de novo',W/2,90)}}
+}
+setInterval(()=>{passo();desenha()},1000/60);
+window.__tk={passo,atira,get T(){return T},get tiros(){return tiros},get placar(){return placar}};
+rodada();
+</script></body></html>

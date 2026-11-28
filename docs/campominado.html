@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Campo Minado</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#0f141b;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;user-select:none}
+a.v{position:fixed;top:8px;left:10px;color:#9ab;text-decoration:none;font-weight:700}
+h1{margin:16px 0 6px}
+#t{display:grid;gap:2px;margin:12px;background:#000;padding:3px;border-radius:6px}
+.c{width:30px;height:30px;background:#3a4558;display:flex;align-items:center;justify-content:center;font-weight:900;cursor:pointer;font-size:16px;border-radius:3px}
+.c:hover{background:#4a566b}.c.r{background:#171c25;cursor:default}
+.n1{color:#4dc3ff}.n2{color:#4ade80}.n3{color:#ff6b6b}.n4{color:#a78bfa}.n5{color:#fb923c}.n6{color:#2dd4bf}.n7,.n8{color:#fff}
+button{background:#222a35;color:#fff;border:1px solid #444;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer;margin:3px}
+button.on{background:#2d6a4f;border-color:#7dffb0}
+#s{font-size:18px;font-weight:700;margin:6px}
+</style></head><body>
+<a class="v" href="index.html">← Menu</a>
+<h1>💣 Campo Minado</h1>
+<div><button data-d="0">Fácil 9×9</button><button data-d="1" class="on">Médio 12×12</button><button data-d="2">Difícil 16×16</button></div>
+<div id="s"></div><div id="t"></div>
+<small style="color:#889">Clique esquerdo abre · clique direito (ou duplo toque) põe bandeira</small>
+<script src="dados/progresso.js"></script>
+<script src="shared.js"></script>
+<script>
+const DIF=[[9,9,10],[12,12,24],[16,16,45]];let d=1,N,M,B,g,fim,primeiro,bandeiras,t0,timer,reveladas;
+function novo(){
+  [N,M,B]=DIF[d];g=Array.from({length:N},()=>Array.from({length:M},()=>({m:0,r:0,f:0,n:0})));
+  fim=false;primeiro=true;bandeiras=0;reveladas=0;clearInterval(timer);t0=0;
+  document.getElementById('t').style.gridTemplateColumns='repeat('+M+',30px)';desenha();stat();
+}
+function stat(m){document.getElementById('s').textContent=m||('💣 '+(B-bandeiras)+' · ⏱ '+(t0?Math.floor((Date.now()-t0)/1000):0)+'s')}
+function viz(r,c){const l=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){if(!a&&!b)continue;const x=r+a,y=c+b;if(x>=0&&x<N&&y>=0&&y<M)l.push([x,y])}return l}
+function minas(sr,sc){let p=0;while(p<B){const r=Math.floor(Math.random()*N),c=Math.floor(Math.random()*M);if(g[r][c].m||(Math.abs(r-sr)<=1&&Math.abs(c-sc)<=1))continue;g[r][c].m=1;p++}
+  for(let r=0;r<N;r++)for(let c=0;c<M;c++)g[r][c].n=viz(r,c).filter(([a,b])=>g[a][b].m).length}
+function abrir(r,c){
+  if(fim)return;const x=g[r][c];if(x.f||x.r)return;
+  if(primeiro){primeiro=false;minas(r,c);t0=Date.now();timer=setInterval(()=>stat(),500)}
+  if(x.m){fim=true;clearInterval(timer);g.forEach(l=>l.forEach(q=>{if(q.m)q.r=1}));desenha();stat('💥 Explodiu!');Yauri.beep(120,.4,'sawtooth');return}
+  const fila=[[r,c]];
+  while(fila.length){const[a,b]=fila.pop();const q=g[a][b];if(q.r||q.f)continue;q.r=1;reveladas++;if(q.n===0)viz(a,b).forEach(v=>fila.push(v))}
+  Yauri.beep(400,.03);desenha();
+  if(reveladas===N*M-B){fim=true;clearInterval(timer);const s=Math.floor((Date.now()-t0)/1000);stat('🎉 Venceu em '+s+'s!');
+    Yauri.evento('minas_vitoria');Yauri.recorde('minas'+d,'💣 Campo Minado nível '+(d+1)+' (s)',s,true);Yauri.ganhar([15,30,60][d],20,'Campo Minado')}
+}
+function flag(r,c){if(fim||g[r][c].r)return;g[r][c].f^=1;bandeiras+=g[r][c].f?1:-1;desenha();stat()}
+function desenha(){
+  const t=document.getElementById('t');t.innerHTML='';
+  g.forEach((l,r)=>l.forEach((q,c)=>{
+    const e=document.createElement('div');e.className='c'+(q.r?' r':'');
+    if(q.r)e.innerHTML=q.m?'💣':(q.n?`<span class="n${q.n}">${q.n}</span>`:'');else if(q.f)e.textContent='🚩';
+    e.onclick=()=>abrir(r,c);e.oncontextmenu=ev=>{ev.preventDefault();flag(r,c)};e.ondblclick=()=>{if(!q.r)flag(r,c)};
+    t.appendChild(e)}));
+}
+document.querySelectorAll('button[data-d]').forEach(b=>b.onclick=()=>{d=+b.dataset.d;document.querySelectorAll('button[data-d]').forEach(x=>x.classList.toggle('on',x===b));novo()});
+window.__minas={abrir,flag,get g(){return g},get N(){return N},get M(){return M},get fim(){return fim},novo};
+novo();
+</script></body></html>

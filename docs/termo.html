@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Termo</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#1b1b1f;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;user-select:none}
+a.v{position:fixed;top:8px;left:10px;color:#9ab;text-decoration:none;font-weight:700}
+h1{margin:12px 0 4px;letter-spacing:3px}
+.modos{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:4px}
+.modos button{background:#2b2b33;color:#fff;border:1px solid #444;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;font-size:13px}
+.modos button.on{background:#3f7d4e;border-color:#7dffb0}
+#boards{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;margin:8px;max-width:96vw}
+.bd{display:grid;gap:4px}.row{display:flex;gap:4px}
+.t{width:var(--ts,52px);height:var(--ts,52px);border:2px solid #555;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:calc(var(--ts,52px)*.5);font-weight:800;text-transform:uppercase}
+.t.atual{border-color:#aaa}.t.cert{background:#3aa655;border-color:#3aa655}.t.lug{background:#d1a82b;border-color:#d1a82b}.t.err{background:#3a3a42;border-color:#3a3a42}
+.t.pop{animation:pop .1s}@keyframes pop{50%{transform:scale(1.12)}}
+.row.tremer{animation:tr .4s}@keyframes tr{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.bd.feito{opacity:.55}
+#kb{margin:8px;display:flex;flex-direction:column;gap:6px;align-items:center}
+.kr{display:flex;gap:5px}
+.k{min-width:38px;height:50px;background:#555;border:0;border-radius:6px;color:#fff;font-weight:800;font-size:15px;cursor:pointer;text-transform:uppercase;padding:0 8px}
+.k.cert{background:#3aa655}.k.lug{background:#d1a82b}.k.err{background:#2a2a30;color:#888}
+#msg{min-height:26px;font-weight:800;font-size:17px;margin:4px;text-align:center}
+#st{color:#9ab;font-size:13px;margin:4px;text-align:center}
+</style></head><body>
+<a class="v" href="index.html">← Menu</a>
+<h1>TERMO</h1>
+<div class="modos" id="modos"></div>
+<div id="msg"></div>
+<div id="boards"></div>
+<div id="kb"></div>
+<div id="st"></div>
+<script>window.YAURI_CHIP_POS='tr'</script>
+<script src="dados/progresso.js"></script>
+<script src="shared.js"></script>
+<script src="palavras.js"></script>
+<script>
+const MODOS={
+ c5:{n:'Clássico (5)',len:5,tent:6,qtd:1},c4:{n:'4 letras',len:4,tent:5,qtd:1},c6:{n:'6 letras',len:6,tent:7,qtd:1},
+ d:{n:'Dueto',len:5,tent:7,qtd:2},q:{n:'Quarteto',len:5,tent:9,qtd:4},dia:{n:'📅 Palavra do dia',len:5,tent:6,qtd:1}};
+const sem=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'');
+let modoId='c5',M,alvos,boards,pal,atual,fim,palpites,VAL={};
+const $=id=>document.getElementById(id);
+function stats(){try{return JSON.parse(localStorage.getItem('termo_stats'))||{v:0,j:0,seq:0,melhor:0}}catch(e){return{v:0,j:0,seq:0,melhor:0}}}
+function salvaStats(s){try{localStorage.setItem('termo_stats',JSON.stringify(s))}catch(e){}}
+function validas(n){if(!VAL[n])VAL[n]=new Set(PAL.val[n].split(' '));return VAL[n]}
+function sorteia(n,qtd){
+  const lista=PAL.resp[n];let vistos;try{vistos=JSON.parse(localStorage.getItem('termo_seen_'+n))||[]}catch(e){vistos=[]}
+  let livres=lista.map((_,i)=>i).filter(i=>!vistos.includes(i));
+  if(livres.length<qtd){vistos=[];livres=lista.map((_,i)=>i)}
+  const esc=[];for(let k=0;k<qtd;k++){const i=livres.splice(Math.floor(Math.random()*livres.length),1)[0];esc.push(lista[i]);vistos.push(i)}
+  try{localStorage.setItem('termo_seen_'+n,JSON.stringify(vistos))}catch(e){}
+  return esc;
+}
+function diaPalavra(){const d=new Date();const n=Math.floor(new Date(d.getFullYear(),d.getMonth(),d.getDate())/864e5);const l=PAL.resp[5];return l[(n*2654435761>>>0)%l.length]}
+function novo(id){
+  if(id)modoId=id;M=MODOS[modoId];
+  if(modoId==='dia'){let j;try{j=localStorage.getItem('termo_dia')}catch(e){}const hj=new Date().toDateString();if(j===hj){$('msg').textContent='Você já jogou a palavra de hoje. Volte amanhã!';alvos=[diaPalavra()];boards=[];$('boards').innerHTML='';fim=true;desenhaModos();teclado();return}}
+  alvos=modoId==='dia'?[diaPalavra()]:sorteia(M.len,M.qtd);
+  boards=alvos.map(a=>({alvo:sem(a),show:a,feito:false,res:[]}));palpites=[];atual='';fim=false;$('msg').textContent='';
+  desenhaModos();desenha();teclado();info();
+}
+function desenhaModos(){$('modos').innerHTML='';for(const k in MODOS){const b=document.createElement('button');b.textContent=MODOS[k].n;b.className=k===modoId?'on':'';b.onclick=()=>novo(k);$('modos').appendChild(b)}}
+function avalia(p,alvo){const n=p.length,r=Array(n).fill('err'),c={};for(let i=0;i<n;i++){if(p[i]===alvo[i])r[i]='cert';else c[alvo[i]]=(c[alvo[i]]||0)+1}
+  for(let i=0;i<n;i++)if(r[i]!=='cert'&&c[p[i]]>0){r[i]='lug';c[p[i]]--}return r}
+function desenha(tremer){
+  const B=$('boards');B.innerHTML='';const ts=M.qtd>=4?32:M.qtd===2?42:(M.len===6?46:52);
+  boards.forEach((b,bi)=>{const g=document.createElement('div');g.className='bd'+(b.feito?' feito':'');g.style.setProperty('--ts',ts+'px');
+   for(let r=0;r<M.tent;r++){const row=document.createElement('div');row.className='row';if(tremer&&r===palpites.length&&!b.feito)row.classList.add('tremer');
+    for(let c=0;c<M.len;c++){const t=document.createElement('div');t.className='t';
+     if(r<palpites.length){const p=palpites[r];if(b.res[r]){t.textContent=p[c];t.classList.add(b.res[r][c])}else{t.textContent=''}}
+     else if(r===palpites.length&&!b.feito&&!fim){t.textContent=atual[c]||'';t.classList.add('atual')}
+     row.appendChild(t)}g.appendChild(row)}
+   B.appendChild(g)});
+}
+const TECLAS=['qwertyuiop','asdfghjkl','⌫zxcvbnm↵'];
+function teclado(){
+  const kb=$('kb');kb.innerHTML='';
+  const cor={};boards.forEach(b=>b.res.forEach((r,ri)=>{const p=palpites[ri];if(!p)return;for(let i=0;i<p.length;i++){const o=cor[p[i]],n=r[i];if(o==='cert')continue;if(n==='cert'||(n==='lug'&&o!=='lug')||!o)cor[p[i]]=n}}));
+  TECLAS.forEach(l=>{const r=document.createElement('div');r.className='kr';for(const ch of l){const b=document.createElement('button');b.className='k '+(cor[ch]||'');b.textContent=ch==='⌫'?'⌫':ch==='↵'?'ENTER':ch;b.onclick=()=>tecla(ch);r.appendChild(b)}kb.appendChild(r)});
+}
+function info(){const s=stats();$('st').textContent='Vitórias: '+s.v+'/'+s.j+' · Sequência: '+s.seq+' · Melhor: '+s.melhor+' · '+PAL.resp[M.len].length+' palavras no modo atual (sem repetir até acabar)'}
+function msg(t,cor){const m=$('msg');m.textContent=t;m.style.color=cor||'#fff'}
+function tecla(ch){
+  if(fim)return;
+  if(ch==='⌫'||ch==='Backspace'){atual=atual.slice(0,-1);desenha();return}
+  if(ch==='↵'||ch==='Enter'){enviar();return}
+  if(/^[a-z]$/.test(ch)&&atual.length<M.len){atual+=ch;Yauri.beep(400,.02,'square',.02);desenha()}
+}
+function enviar(){
+  if(atual.length<M.len){msg('Faltam letras!','#f5c542');desenha(true);return}
+  if(!validas(M.len).has(atual)){msg('Palavra não aceita 🤔','#f87171');desenha(true);Yauri.beep(160,.1,'sawtooth');return}
+  msg('');
+  palpites.push(atual);
+  boards.forEach(b=>{if(!b.feito){const r=avalia(atual,b.alvo);b.res.push(r);if(atual===b.alvo)b.feito=true}else b.res.push(null)});
+  Yauri.beep(600,.05);atual='';
+  const todos=boards.every(b=>b.feito);
+  if(todos){fim=true;ganhou()}else if(palpites.length>=M.tent){fim=true;perdeu()}
+  desenha();teclado();
+}
+function ganhou(){
+  const s=stats();s.v++;s.j++;s.seq++;s.melhor=Math.max(s.melhor,s.seq);salvaStats(s);
+  const sobra=M.tent-palpites.length;const base=modoId==='q'?40:modoId==='d'?28:modoId==='dia'?30:modoId==='c4'?10:modoId==='c6'?18:15;
+  const c=base+sobra*5;msg('🎉 Acertou em '+palpites.length+'! +'+c+' 🪙','#4ade80');
+  for(let i=0;i<M.qtd;i++)Yauri.evento('termo_vitoria');
+  Yauri.ganhar(c,c,'Termo');Yauri.recorde('termo','🔤 Termo (menos tentativas, Clássico)',palpites.length,true);
+  if(modoId==='dia')try{localStorage.setItem('termo_dia',new Date().toDateString())}catch(e){}
+  info();Yauri.beep(900,.2,'sine');
+}
+function perdeu(){
+  const s=stats();s.j++;s.seq=0;salvaStats(s);msg('Era: '+boards.filter(b=>!b.feito).map(b=>b.show.toUpperCase()).join(' / '),'#f87171');
+  if(modoId==='dia')try{localStorage.setItem('termo_dia',new Date().toDateString())}catch(e){}
+  info();
+}
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;if(k==='Enter'){e.preventDefault();tecla('↵')}else if(k==='Backspace')tecla('⌫');else if(k.length===1){const x=sem(k.toLowerCase());if(/^[a-z]$/.test(x))tecla(x)}});
+window.__termo={get alvos(){return alvos},get boards(){return boards},novo,tecla,get fim(){return fim},enviar,set atual(v){atual=v},get palpites(){return palpites}};
+novo('c5');
+</script></body></html>

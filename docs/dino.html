@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Dino Run</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#f7f7f7;color:#333;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+body.noite{background:#111;color:#eee}
+a.v{position:fixed;top:8px;left:10px;color:#666;text-decoration:none;font-weight:700}
+h1{margin:14px 0 6px}canvas{background:transparent;border-bottom:2px solid #888;max-width:96vw}
+small{color:#888;margin:8px}
+</style></head><body>
+<a class="v" href="index.html">← Menu</a>
+<h1>🦖 Dino Run</h1>
+<canvas id="c" width="800" height="240"></canvas>
+<small>Espaço / ↑ pula · ↓ abaixa · Enter recomeça</small>
+<script src="dados/progresso.js"></script>
+<script src="shared.js"></script>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=800,H=240,CH=200;
+let d,obs,v,dist,fim,rec=+localStorage.getItem('dino_rec')||0,tObs,noite=false,rodando=false;
+function novo(){d={x:60,y:CH,vy:0,abaixa:false,noChao:true};obs=[];v=6;dist=0;fim=false;tObs=60;rodando=true}
+function pula(){if(fim)return;if(d.noChao){d.vy=-14;d.noChao=false;Yauri.beep(600,.06)}}
+addEventListener('keydown',e=>{if(e.key===' '||e.key==='ArrowUp'){e.preventDefault();if(fim)novo();else pula()}if(e.key==='ArrowDown'){e.preventDefault();d.abaixa=true}if(e.key==='Enter'&&fim)novo()});
+addEventListener('keyup',e=>{if(e.key==='ArrowDown')d.abaixa=false});
+cv.addEventListener('pointerdown',()=>{if(fim)novo();else pula()});
+function passo(){
+  if(fim||!rodando)return;
+  dist+=v/10;v=Math.min(16,6+dist/150);
+  d.vy+=d.abaixa&&!d.noChao?1.6:.75;d.y+=d.vy;if(d.y>=CH){d.y=CH;d.vy=0;d.noChao=true}
+  tObs--;if(tObs<=0){const r=Math.random();
+    if(dist>200&&r<.25)obs.push({x:W,tipo:'ave',y:CH-(Math.random()<.5?15:55),w:34,h:22});
+    else if(r<.6)obs.push({x:W,tipo:'cacto',y:CH,w:20,h:44});
+    else obs.push({x:W,tipo:'cacto',y:CH,w:44,h:34});
+    tObs=Math.max(35,Math.floor((70+Math.random()*50)*(6/v)))}
+  for(const o of obs)o.x-=v;obs=obs.filter(o=>o.x>-60);
+  const dh=d.abaixa&&d.noChao?20:40,dw=30;
+  for(const o of obs){const oy=o.tipo==='ave'?o.y-o.h:o.y-o.h;
+    if(d.x+dw-6>o.x&&d.x+6<o.x+o.w&&d.y-dh+4<oy+o.h&&d.y>oy+4){morrer();break}}
+  const n=Math.floor(dist/300)%2==1;if(n!==noite){noite=n;document.body.classList.toggle('noite',noite)}
+}
+function morrer(){fim=true;Yauri.beep(120,.4,'sawtooth');const m=Math.floor(dist);
+  if(m>rec){rec=m;try{localStorage.setItem('dino_rec',m)}catch(e){}}
+  Yauri.evento('dino_metros',m);if(m>=20)Yauri.recorde('dino','🦖 Dino Run (m)',m);if(m>=100)Yauri.ganhar(Math.floor(m/40),Math.floor(m/20),'Dino '+m+'m')}
+function desenha(){
+  ctx.clearRect(0,0,W,H);const cor=noite?'#eee':'#444';ctx.fillStyle=cor;
+  const dh=d.abaixa&&d.noChao?20:40;
+  ctx.fillRect(d.x,d.y-dh,30,dh);ctx.fillRect(d.x+18,d.y-dh-8,16,12); // corpo+cabeça
+  ctx.fillStyle=noite?'#111':'#fff';ctx.fillRect(d.x+27,d.y-dh-5,3,3);ctx.fillStyle=cor;
+  for(const o of obs){if(o.tipo==='cacto'){ctx.fillRect(o.x,o.y-o.h,o.w,o.h);ctx.fillRect(o.x-5,o.y-o.h+12,5,10);ctx.fillRect(o.x+o.w,o.y-o.h+8,5,10)}
+    else{ctx.fillRect(o.x,o.y-o.h,o.w,o.h);ctx.fillRect(o.x+8,o.y-o.h-8+(Math.floor(Date.now()/150)%2)*14,18,8)}}
+  ctx.font='bold 18px monospace';ctx.textAlign='right';ctx.fillText('REC '+rec+'m   '+Math.floor(dist)+'m',W-14,26);
+  ctx.textAlign='center';
+  if(!rodando)ctx.fillText('Espaço para começar',W/2,100);
+  if(fim){ctx.font='bold 30px system-ui';ctx.fillText('Fim! '+Math.floor(dist)+'m',W/2,90);ctx.font='16px system-ui';ctx.fillText('Espaço ou toque para recomeçar',W/2,120)}
+}
+setInterval(()=>{passo();desenha()},1000/60);
+window.__dino={passo,pula,get st(){return{fim,dist,obs:obs.length}},novo};
+novo();rodando=false;d={x:60,y:CH,vy:0,abaixa:false,noChao:true};
+addEventListener('keydown',()=>{if(!rodando){novo()}},{once:true});
+</script></body></html>

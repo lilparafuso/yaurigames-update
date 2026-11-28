@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>YauriCode</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#12151c;color:#e8ecf4;font-family:system-ui,sans-serif;min-height:100vh}
+a.v{position:fixed;top:8px;left:10px;color:#9ab;text-decoration:none;font-weight:700;z-index:5}
+#app{max-width:860px;margin:0 auto;padding:44px 14px 90px}
+h1{margin:0 0 4px;font-size:30px;letter-spacing:1px}h2{margin:18px 0 8px}
+.sub{color:#8fa0b8;font-size:14px}
+.card{background:#1d2230;border:1px solid #2c3345;border-radius:14px;padding:14px;margin:10px 0}
+.pat{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pat .n{font-size:20px;font-weight:800}
+.bar{height:12px;background:#2a3042;border-radius:8px;overflow:hidden;flex:1;min-width:140px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#38bdf8,#4ade80);width:0;transition:width .4s}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.tr{cursor:pointer;border-left:6px solid var(--c);transition:.15s}
+.tr:hover{transform:translateY(-2px);background:#232a3b}
+.tr .big{font-size:30px}.tr b{font-size:18px}
+.pill{display:inline-block;background:#2a3042;border-radius:20px;padding:2px 10px;font-size:12px;margin:2px;color:#b8c4d8}
+button,.btn{background:#2f6df6;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:800;font-size:15px;cursor:pointer;font-family:inherit}
+button:hover{filter:brightness(1.12)}button:disabled{opacity:.4;cursor:default;filter:none}
+button.sec{background:#2a3042;color:#d8e0f0}button.ok{background:#22a35a}button.ruim{background:#c9443f}button.am{background:#d89a14;color:#111}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mod{display:flex;align-items:center;gap:12px;cursor:pointer;border-left:6px solid var(--c)}
+.mod:hover{background:#232a3b}.mod .ic{font-size:28px;width:40px;text-align:center}.mod .st{margin-left:auto;font-size:18px;letter-spacing:2px}
+.mod.prox{outline:2px dashed var(--c)}
+/* fase */
+#topo{display:flex;align-items:center;gap:12px;margin:6px 0 10px}
+#topo .bar{height:14px}
+.hearts{font-size:20px;letter-spacing:2px;white-space:nowrap}
+.xpm{color:#fbbf24;font-weight:800;white-space:nowrap}
+.q{font-size:18px;margin:10px 0}
+pre.code{background:#0c0f15;border:1px solid #2c3345;border-radius:10px;padding:12px;overflow:auto;font:14px/1.55 Consolas,Menlo,monospace;margin:8px 0;white-space:pre;tab-size:4}
+pre.code .l{display:block;padding:0 4px;border-radius:4px}
+pre.code .l.cl{cursor:pointer}pre.code .l.cl:hover{background:#1f2a44}pre.code .l.sel{background:#4a3a12;outline:1px solid #fbbf24}
+pre.code .l.certa{background:#12391f}pre.code .l.errada{background:#43191a}
+.k{color:#c084fc}.s{color:#86efac}.c{color:#6b7a92;font-style:italic}.n{color:#fdba74}.v{color:#7dd3fc}.f{color:#fde68a}
+.opts{display:grid;gap:8px;margin:8px 0}
+.opt{background:#1d2230;border:2px solid #2c3345;border-radius:10px;padding:10px 12px;cursor:pointer;font-family:Consolas,Menlo,monospace;font-size:15px;white-space:pre-wrap}
+.opt:hover{border-color:#4b6bd6}.opt.sel{border-color:#38bdf8;background:#172a3d}
+.opt.certa{border-color:#22c55e;background:#12391f}.opt.errada{border-color:#ef4444;background:#43191a}
+.slot{display:inline-block;min-width:54px;border-bottom:2px dashed #fbbf24;background:#2a2410;color:#fde68a;border-radius:4px;padding:0 6px;text-align:center;cursor:pointer;margin:0 2px}
+.slot.cheio{border-bottom-style:solid;background:#3a3010}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.chip{background:#2a3042;border:2px solid #3a4560;border-radius:8px;padding:6px 12px;font:15px Consolas,Menlo,monospace;cursor:pointer}
+.chip.usado{opacity:.3;pointer-events:none}
+.ord{display:flex;flex-direction:column;gap:6px;margin:6px 0;min-height:38px;padding:8px;border:2px dashed #3a4560;border-radius:10px;background:#0f121a}
+.ord .it{background:#1d2230;border:1px solid #3a4560;border-radius:6px;padding:6px 10px;font:14px Consolas,Menlo,monospace;cursor:pointer;white-space:pre}
+.ord .it:hover{border-color:#4b6bd6}
+textarea.ed{width:100%;min-height:170px;background:#0c0f15;color:#e8ecf4;border:2px solid #2c3345;border-radius:10px;padding:10px;font:14px/1.5 Consolas,Menlo,monospace;tab-size:4;resize:vertical}
+textarea.ed:focus{outline:none;border-color:#4b6bd6}
+input.dg{background:#0c0f15;color:#fff;border:2px solid #2c3345;border-radius:10px;padding:10px;font:16px Consolas,Menlo,monospace;width:100%;max-width:420px}
+.saida{background:#07090d;border:1px solid #2c3345;border-radius:10px;padding:10px;font:13px/1.45 Consolas,Menlo,monospace;white-space:pre-wrap;max-height:220px;overflow:auto;margin:8px 0}
+.saida.erro{color:#fca5a5;border-color:#7f1d1d}
+table.res{border-collapse:collapse;font:13px Consolas,Menlo,monospace;margin:6px 0}
+table.res th,table.res td{border:1px solid #2c3345;padding:3px 8px;text-align:left}table.res th{background:#232a3b}
+.esq{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0;font-size:13px}
+.esq .tb{background:#161a24;border:1px solid #2c3345;border-radius:8px;padding:6px 10px}
+.esq .tb b{color:#7dd3fc}.esq .tb span{color:#9fb0c8;display:block}
+.esq button{padding:2px 8px;font-size:12px;margin-top:4px}
+#fb{position:fixed;left:0;right:0;bottom:0;padding:12px 14px;display:none;z-index:20;border-top:3px solid}
+#fb.ok{background:#0f2f1b;border-color:#22c55e}#fb.ruim{background:#34131a;border-color:#ef4444}
+#fb .in{max-width:860px;margin:0 auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#fb .tx{flex:1;min-width:220px;font-size:15px}#fb .tx b{font-size:18px}
+.aula{line-height:1.6;font-size:16px}.aula pre{background:#0c0f15;border:1px solid #2c3345;border-radius:10px;padding:10px;font:14px/1.5 Consolas,Menlo,monospace;overflow:auto}
+.aula code{background:#0c0f15;border-radius:4px;padding:1px 5px;font-family:Consolas,Menlo,monospace;color:#fde68a}
+.boss{color:#fb7185;font-weight:900;letter-spacing:2px}
+.estrelas{font-size:34px;letter-spacing:6px}
+.cent{text-align:center}
+.tab{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}
+.tab button{background:#2a3042}.tab button.on{background:#2f6df6}
+.dica{color:#fbbf24;font-size:14px;margin:6px 0}
+</style></head><body>
+<a class="v" href="index.html">← Menu</a>
+<div id="app"></div>
+<div id="fb"><div class="in"><div class="tx"></div><button id="fbb">Continuar</button></div></div>
+<script src="shared.js"></script>
+<script src="codigo/exercicios.js"></script>
+<script>
+"use strict";
+/* ======================= dados / estado ======================= */
+const L = {
+  py:{nome:'Python',emoji:'🐍',cor:'#3b82f6',txt:'Do print() às compreensões de lista'},
+  php:{nome:'PHP',emoji:'🐘',cor:'#8b5cf6',txt:'Do echo às sessões e formulários'},
+  sql:{nome:'SQL',emoji:'🗃️',cor:'#f59e0b',txt:'Do SELECT ao JOIN (roda de verdade!)'},
+  phpsql:{nome:'PHP + SQL',emoji:'🔗',cor:'#10b981',txt:'PDO, prepared statements e SQL Injection'},
+  js:{nome:'JavaScript',emoji:'🟨',cor:'#eab308',txt:'Variáveis, laços, funções, arrays e DOM (roda de verdade!)'},
+  html:{nome:'HTML',emoji:'🧱',cor:'#f97316',txt:'Estrutura, links, listas, formulários e tabelas'},
+  css:{nome:'CSS',emoji:'🎨',cor:'#ec4899',txt:'Seletores, caixa, flexbox e responsivo'},
+  git:{nome:'Git e GitHub',emoji:'🌿',cor:'#ef4444',txt:'Commits, branches, merge, push e pull'},
+  sh:{nome:'Terminal',emoji:'💬',cor:'#64748b',txt:'Navegação, arquivos, pipes e permissões'}
+};
+const NIVEIS = {1:['🟢','Nível 1 · Do zero (básico)'],2:['🟡','Nível 2 · Intermediário'],3:['🔴','Nível 3 · Avançado']};
+const MODS = CODE_EX.mods, DBS = CODE_EX.dbs;
+const EXS = {}; MODS.forEach(m => m.ex.forEach(e => { e.mod = m.id; e.lang = e.lang === 'sql' ? (m.lang === 'phpsql' ? 'phpsql' : 'sql') : m.lang; EXS[e.id] = e; }));
+const PAT = [[0,'Nego Frutinha','🍓'],[100,'Estagiário','🐣'],[300,'Júnior','💻'],[700,'Pleno','⚙️'],[1400,'Sênior','🧠'],[2500,'Tech Lead','🛠️'],[4000,'Arquiteto','🏛️'],[6500,'Senhor Supremo do Código','👑']];
+const CHAVE = 'code_prog';
+function novoEstado(){ return {xp:0, mods:{}, erros:[], dia:'', diaRes:null, rec:{}, certos:0, total:0, v:1}; }
+function carrega(){ try { const o = JSON.parse(localStorage.getItem(CHAVE)); if (o && o.v === 1) return Object.assign(novoEstado(), o); } catch (e) {} return novoEstado(); }
+let S = carrega();
+function salva(){ try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch (e) {} }
+const $ = (s, el) => (el || document).querySelector(s);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const app = $('#app');
+function patente(){ let i = 0; PAT.forEach((p, k) => { if (S.xp >= p[0]) i = k; }); const a = PAT[i], b = PAT[i + 1]; return {i, nome:a[1], emoji:a[2], ini:a[0], fim:b ? b[0] : null, pct:b ? Math.round((S.xp - a[0]) / (b[0] - a[0]) * 100) : 100}; }
+function ganhaXP(n){
+  const p0 = patente().i; S.xp += n; const p1 = patente(); salva();
+  if (p1.i > p0 && window.Yauri) Yauri.toast('🎓 Nova patente: ' + p1.emoji + ' ' + p1.nome + '!');
+}
+function Y(fn){ try { if (window.Yauri) fn(window.Yauri); } catch (e) {} }
+
+/* ======================= utilidades ======================= */
+function mulberry(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let RND = Math.random;
+const ri = (a, b) => a + Math.floor(RND() * (b - a + 1));
+const pick = a => a[Math.floor(RND() * a.length)];
+function shuffle(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(RND() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function normTxt(s){ return String(s).replace(/\r/g,'').trim().split('\n').map(l => l.replace(/\s+$/,'')).join('\n'); }
+function normDg(s){ return String(s).trim().toLowerCase().replace(/;$/,'').replace(/\(\s*\)$/,'').replace(/\s+/g,' '); }
+
+/* realce de sintaxe leve */
+const KW = {
+  py:'def|return|if|elif|else|for|while|in|not|and|or|True|False|None|try|except|import|from|break|continue|class|lambda|as|with|pass|print|range|len',
+  php:'function|return|if|elseif|else|for|foreach|while|as|echo|new|try|catch|switch|case|break|continue|default|match|true|false|null|fn|include|class|public|private|static|const',
+  js:'function|return|if|else|for|while|of|in|const|let|var|new|try|catch|switch|case|break|continue|default|true|false|null|undefined|typeof|console|document|JSON',
+  sql:'SELECT|FROM|WHERE|GROUP BY|ORDER BY|HAVING|LIMIT|LEFT JOIN|INNER JOIN|JOIN|ON|AS|AND|OR|NOT|INSERT INTO|VALUES|UPDATE|SET|DELETE FROM|DELETE|CREATE TABLE|ALTER TABLE|ADD COLUMN|PRIMARY KEY|NOT NULL|DISTINCT|COUNT|SUM|AVG|MIN|MAX|ROUND|LIKE|IN|BETWEEN|CASE|WHEN|THEN|ELSE|END|DESC|ASC|NULL|IS|DROP TABLE|INTEGER|TEXT|REAL|REFERENCES|KEY|FOREIGN|INSERT|BY'
+};
+function hlWeb(src, lang){
+  let re, cls;
+  if (lang === 'html') { re = /(<!--[\s\S]*?-->)|("[^"]*"|'[^']*')|(<\/?[A-Za-z0-9!]+|\/?>)|([A-Za-z-]+)(?==)/g; cls = ['c','s','k','v']; }
+  else if (lang === 'css') { re = /(\/\*[\s\S]*?\*\/)|("[^"]*"|'[^']*')|(@[a-z-]+|[.#][A-Za-z_][\w-]*|:hover)|([a-z-]+)(?=\s*:)|(#[0-9a-fA-F]{3,6}\b|\b\d+(?:\.\d+)?(?:px|em|rem|%|vw|vh|fr|s)?)/g; cls = ['c','s','k','v','n']; }
+  else { re = /(#[^\n]*)|("[^"]*"|'[^']*')|(^|\n|\|\s*)([a-z][\w.\/-]*)|(\s-{1,2}[A-Za-z][\w-]*)/g; cls = ['c','s','','k','n']; }
+  let o = '', last = 0, m;
+  while ((m = re.exec(src))) {
+    if (m[0].length === 0) { re.lastIndex++; continue; }
+    o += esc(src.slice(last, m.index));
+    if (lang !== 'html' && lang !== 'css' && m[4]) { o += esc(m[3]) + '<span class="k">' + esc(m[4]) + '</span>'; }
+    else { let k = 0; for (let i = 1; i < m.length; i++) if (m[i]) { k = i; break; } o += '<span class="' + cls[k - 1] + '">' + esc(m[0]) + '</span>'; }
+    last = m.index + m[0].length;
+  }
+  return o + esc(src.slice(last));
+}
+function hl(src, lang){
+  if (lang === 'html' || lang === 'css' || lang === 'git' || lang === 'sh') return hlWeb(src, lang);
+  const kw = lang === 'sql' || lang === 'phpsql-sql' ? KW.sql : KW[lang === 'phpsql' ? 'php' : lang];
+  const com = lang === 'js' ? '\\/\\/[^\\n]*' : '\\/\\/[^\\n]*|#[^\\n]*|--[^\\n]*';
+  const re = new RegExp('(' + com + ')|("(?:[^"\\\\\\n]|\\\\.)*"|\'(?:[^\'\\\\\\n]|\\\\.)*\'' + (lang === 'js' ? '|`[^`]*`' : '') + ')|(\\$[A-Za-z_]\\w*)|(\\b\\d+(?:\\.\\d+)?\\b)|(\\b(?:' + kw + ')\\b)|(\\b[A-Za-z_]\\w*(?=\\())', lang === 'sql' ? 'gi' : 'g');
+  let o = '', last = 0, m;
+  while ((m = re.exec(src))) {
+    o += esc(src.slice(last, m.index));
+    const cls = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'v' : m[4] ? 'n' : m[5] ? 'k' : 'f';
+    o += '<span class="' + cls + '">' + esc(m[0]) + '</span>'; last = m.index + m[0].length;
+    if (m[0].length === 0) re.lastIndex++;
+  }
+  return o + esc(src.slice(last));
+}
+function codeHtml(code, lang, opt){
+  opt = opt || {};
+  const linhas = code.split('\n');
+  return '<pre class="code">' + linhas.map((l, i) => '<span class="l' + (opt.click ? ' cl' : '') + '" data-i="' + i + '">' + (hl(l, lang) || ' ') + '</span>').join('') + '</pre>';
+}
+
+/* ======================= motores (SQL / Python) ======================= */
+const carregaJs = {};
+function loadJs(src){
+  if (!carregaJs[src]) carregaJs[src] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Não consegui carregar ' + src)); document.head.appendChild(s); });
+  return carregaJs[src];
+}
+let SQLJS = null;
+async function sqlMotor(){
+  if (SQLJS) return SQLJS;
+  await loadJs('codigo/sql-asm.js'); SQLJS = await initSqlJs(); return SQLJS;
+}
+async function novoBanco(nome){ const SQL = await sqlMotor(); const db = new SQL.Database(); db.run(DBS[nome]); return db; }
+function arred(v){ return typeof v === 'number' ? Math.round(v * 10000) / 10000 : v; }
+async function sqlRodar(nome, codigo, verif){
+  const db = await novoBanco(nome);
+  try {
+    let rs = db.exec(codigo);
+    if (verif) rs = db.exec(verif);
+    const r = rs.length ? rs[rs.length - 1] : {columns:[], values:[]};
+    return {cols:r.columns, rows:r.values.map(l => l.map(arred))};
+  } catch (e) { return {erro:String(e.message || e)}; } finally { db.close(); }
+}
+function sqlIgual(rows, esp, ord){
+  if (rows.length !== esp.length) return false;
+  const k = r => JSON.stringify(r);
+  let a = rows.map(k), b = esp.map(k);
+  if (!ord) { a.sort(); b.sort(); }
+  return a.every((x, i) => x === b[i]);
+}
+let SKP = null;
+async function skMotor(){
+  if (SKP) return SKP;
+  SKP = (async () => { await loadJs('codigo/skulpt.min.js'); await loadJs('codigo/skulpt-stdlib.js'); })(); return SKP;
+}
+async function pyRodar(codigo){
+  await skMotor();
+  let out = '';
+  Sk.configure({output:t => { out += t; }, read:x => { if (Sk.builtinFiles === undefined || Sk.builtinFiles.files[x] === undefined) throw "Arquivo não encontrado: '" + x + "'"; return Sk.builtinFiles.files[x]; }, __future__:Sk.python3, execLimit:4000});
+  try { await Sk.misceval.asyncToPromise(() => Sk.importMainWithBody('<stdin>', false, codigo, true)); return {out}; }
+  catch (e) { let m = String(e); if (/TimeLimit/i.test(m)) m = 'Tempo esgotado: o código demorou demais (laço infinito?)'; return {out, erro:m}; }
+}
+
+function jsRodar(codigo){
+  return new Promise(res => {
+    let out = '', fim = false, w = null, url = null, tm = null;
+    const done = r => { if (fim) return; fim = true; clearTimeout(tm); try { w && w.terminate(); } catch (e) {} try { url && URL.revokeObjectURL(url); } catch (e) {} res(r); };
+    const fmtv = v => typeof v === 'string' ? v : (v === undefined ? 'undefined' : (typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v)));
+    const wsrc = 'var __f=v=>typeof v==="string"?v:(v===undefined?"undefined":(typeof v==="object"&&v!==null?JSON.stringify(v):String(v)));var __log=(...a)=>{postMessage({o:a.map(__f).join(" ")+"\\n"})};console.log=__log;console.error=__log;self.addEventListener("unhandledrejection",e=>{postMessage({erro:String(e.reason)})});self.onmessage=e=>{try{(0,eval)(e.data);setTimeout(()=>postMessage({fim:1}),60)}catch(err){postMessage({erro:String(err)})}};';
+    try {
+      url = URL.createObjectURL(new Blob([wsrc], {type:'text/javascript'})); w = new Worker(url);
+      w.onmessage = e => { const d = e.data; if (d.o !== undefined) out += d.o; else if (d.erro) done({out, erro:d.erro}); else if (d.fim) done({out}); };
+      w.onerror = e => done({out, erro:String(e.message || 'erro')});
+      tm = setTimeout(() => done({out, erro:'Tempo esgotado: o código demorou demais (laço infinito?)'}), 3000);
+      w.postMessage(codigo);
+    } catch (e) {
+      const log = (...a) => { out += a.map(fmtv).join(' ') + '\n'; };
+      try { new Function('console', codigo)({log, error:log}); done({out}); } catch (err) { done({out, erro:String(err)}); }
+    }
+  });
+}
+
+/* ======================= geradores (treino infinito) ======================= */
+const NOMES = ['Ana','Bia','Caio','Duda','Enzo','Lia','Nico','Yauri','Guizin','Maria'];
+const PALAVRAS = ['catanduva','python','banco','codigo','servidor','tabela','funcao','laço','arquivo','teclado','pendrive','internet'];
+function distr(ok, extras){ const s = new Set([String(ok)]); const r = []; extras.forEach(x => { x = String(x); if (!s.has(x)) { s.add(x); r.push(x); } }); let k = 1; while (r.length < 3) { const x = isNaN(Number(ok)) ? String(ok) + ' ' + '.'.repeat(k++) : String(Number(ok) + k++); if (!s.has(x)) { s.add(x); r.push(x); } } return r.slice(0, 3); }
+let GID = 0;
+function genPy(){
+  const t = ri(1, 6); let code, ok, ex = [], expl;
+  if (t === 1) { const a = ri(0, 5), b = a + ri(4, 9), c = ri(1, 3); const xs = []; for (let i = a; i < b; i += c) xs.push(i);
+    code = 'for i in range(' + a + ', ' + b + ', ' + c + '):\n    print(i, end=" ")'; ok = xs.join(' '); ex = [xs.slice(0, -1).join(' '), (xs.concat([b])).join(' '), xs.map(x => x + 1).join(' ')]; expl = 'range(início, fim, passo): o fim não entra e o passo é ' + c + '.'; }
+  else if (t === 2) { const l = Array.from({length:6}, () => ri(1, 30)); const i = ri(0, 2), j = i + ri(2, 3); code = 'l = [' + l.join(', ') + ']\nprint(l[' + i + ':' + j + '])'; ok = '[' + l.slice(i, j).join(', ') + ']'; ex = ['[' + l.slice(i, j + 1).join(', ') + ']', '[' + l.slice(i + 1, j + 1).join(', ') + ']', '[' + l.slice(i, j - 1).join(', ') + ']']; expl = 'O fatiamento [' + i + ':' + j + '] começa no índice ' + i + ' e para ANTES do ' + j + '.'; }
+  else if (t === 3) { const a = ri(20, 99), b = ri(3, 9); code = 'a = ' + a + '\nb = ' + b + '\nprint(a // b, a % b)'; ok = Math.floor(a / b) + ' ' + (a % b); ex = [(a / b).toFixed(2).replace(/0+$/,'').replace(/\.$/,'') + ' ' + (a % b), (a % b) + ' ' + Math.floor(a / b), Math.floor(a / b) + ' ' + Math.floor(a / b)]; expl = '// é o quociente inteiro e % o resto de ' + a + ' ÷ ' + b + '.'; }
+  else if (t === 4) { const w = pick(PALAVRAS), k = ri(1, 3); code = 's = "' + w + '"\nprint(len(s), s[0].upper() + s[1:' + (k + 1) + '])'; ok = w.length + ' ' + w[0].toUpperCase() + w.slice(1, k + 1); ex = [w.length + ' ' + w[0].toUpperCase() + w.slice(1, k), (w.length - 1) + ' ' + w[0].toUpperCase() + w.slice(1, k + 1), w.length + ' ' + w[0] + w.slice(1, k + 1)]; expl = 'len conta as letras; s[1:' + (k + 1) + '] pega ' + k + ' letra(s) a partir da 2ª.'; }
+  else if (t === 5) { const n = ri(3, 6), k = ri(2, 4); let s = 0; for (let x = 0; x < n; x++) s += x * k; code = 'print(sum([x * ' + k + ' for x in range(' + n + ')]))'; ok = s; ex = [s + k, s - k, s + n]; expl = 'Soma de x*' + k + ' para x de 0 a ' + (n - 1) + '.'; }
+  else { const n = ri(3, 7); let f = 1; for (let i = 2; i <= n; i++) f *= i; code = 'total = 1\nfor i in range(2, ' + (n + 1) + '):\n    total *= i\nprint(total)'; ok = f; ex = [f / n, f * n, f + n]; expl = 'Fatorial de ' + n + '.'; }
+  return {id:'gen.py.' + (GID++), t:'saida', lang:'py', code, ok:String(ok), errados:distr(ok, ex), expl, xp:10, gen:1};
+}
+function genPhp(){
+  const t = ri(1, 5); let code, ok, ex = [], expl; const H = '<?php\n';
+  if (t === 1) { const a = ri(0, 4), b = a + ri(4, 8), c = ri(1, 3); const xs = []; for (let i = a; i < b; i += c) xs.push(i);
+    code = H + 'for ($i = ' + a + '; $i < ' + b + '; $i += ' + c + ') {\n    echo $i . " ";\n}'; ok = xs.join(' ') + ' '; ex = [xs.slice(0, -1).join(' ') + ' ', xs.concat([b]).join(' ') + ' ', xs.join('')]; expl = 'Começa em ' + a + ', anda de ' + c + ' em ' + c + ' e para antes de ' + b + '.'; }
+  else if (t === 2) { const w = pick(PALAVRAS); code = H + '$s = "' + w + '";\necho strlen($s) . "-" . strtoupper(substr($s, 0, 3));'; ok = w.length + '-' + w.slice(0, 3).toUpperCase(); ex = [(w.length - 1) + '-' + w.slice(0, 3).toUpperCase(), w.length + '-' + w.slice(0, 2).toUpperCase(), w.length + '-' + w.slice(0, 3)]; expl = 'strlen conta; substr($s,0,3) pega 3 letras; strtoupper deixa maiúsculo; o ponto concatena.'; }
+  else if (t === 3) { const a = ri(20, 99), b = ri(3, 9); code = H + '$a = ' + a + ';\n$b = ' + b + ';\necho intdiv($a, $b) . " " . ($a % $b);'; ok = Math.floor(a / b) + ' ' + (a % b); ex = [(a / b).toFixed(1) + ' ' + (a % b), (a % b) + ' ' + Math.floor(a / b), Math.floor(a / b) + '' + (a % b)]; expl = 'intdiv é o quociente inteiro; % é o resto.'; }
+  else if (t === 4) { const l = Array.from({length:4}, () => ri(1, 20)); const s = l.reduce((a, b) => a + b, 0); code = H + '$n = [' + l.join(', ') + '];\necho array_sum($n) . "/" . count($n);'; ok = s + '/4'; ex = [(s - l[0]) + '/4', s + '/3', '4/' + s]; expl = 'array_sum soma os valores e count conta os itens.'; }
+  else { const w = pick(NOMES), k = ri(2, 4); code = H + 'echo str_repeat("' + w[0] + '", ' + k + ') . strlen("' + w + '");'; ok = w[0].repeat(k) + w.length; ex = [w[0].repeat(k - 1) + w.length, w[0].repeat(k + 1) + w.length, w[0].repeat(k) + (w.length - 1)]; expl = 'str_repeat repete a letra ' + k + ' vezes e depois vem o tamanho do nome.'; }
+  return {id:'gen.php.' + (GID++), t:'saida', lang:'php', code, ok:String(ok), errados:distr(ok, ex), expl, xp:10, gen:1};
+}
+function genJs(){
+  const t = ri(1, 6); let code, ok, ex = [], expl;
+  if (t === 1) { const a = ri(1, 4), b = a + ri(3, 6); let s = 0; for (let i = a; i <= b; i++) s += i; code = 'let s = 0;\nfor (let i = ' + a + '; i <= ' + b + '; i++) {\n  s += i;\n}\nconsole.log(s);'; ok = s; ex = [s - b, s + a, s - a]; expl = 'Soma de ' + a + ' até ' + b + ' (incluindo o ' + b + ').'; }
+  else if (t === 2) { const l = Array.from({length:4}, () => ri(1, 9)); const k = ri(2, 4); code = 'const l = [' + l.join(', ') + '];\nconsole.log(l.map(x => x * ' + k + ').join("-"));'; ok = l.map(x => x * k).join('-'); ex = [l.join('-'), l.map(x => x + k).join('-'), l.map(x => x * k).join(',')]; expl = 'map multiplica cada item por ' + k + ' e join junta com "-".'; }
+  else if (t === 3) { const a = ri(20, 99), b = ri(3, 9); code = 'const a = ' + a + ', b = ' + b + ';\nconsole.log(Math.floor(a / b), a % b);'; ok = Math.floor(a / b) + ' ' + (a % b); ex = [(a % b) + ' ' + Math.floor(a / b), Math.floor(a / b) + 1 + ' ' + (a % b), Math.floor(a / b) + ' ' + Math.floor(a / b)]; expl = 'Math.floor(a / b) é o quociente inteiro; % é o resto.'; }
+  else if (t === 4) { const w = pick(PALAVRAS), k = ri(2, 4); code = 'const s = "' + w + '";\nconsole.log(s.length, s.slice(0, ' + k + ').toUpperCase());'; ok = w.length + ' ' + w.slice(0, k).toUpperCase(); ex = [(w.length - 1) + ' ' + w.slice(0, k).toUpperCase(), w.length + ' ' + w.slice(0, k + 1).toUpperCase(), w.length + ' ' + w.slice(0, k)]; expl = 'length conta as letras e slice(0, ' + k + ') pega as ' + k + ' primeiras.'; }
+  else if (t === 5) { const l = Array.from({length:6}, () => ri(1, 20)); const lim = ri(6, 14); const r = l.filter(x => x > lim); code = 'const l = [' + l.join(', ') + '];\nconsole.log(l.filter(x => x > ' + lim + ').length);'; ok = r.length; ex = [l.filter(x => x >= lim).length + (l.includes(lim) ? 0 : 1), r.length + 1, Math.max(0, r.length - 1)]; expl = 'filter fica só com os maiores que ' + lim + ' e length conta.'; }
+  else { const n = ri(3, 6); let f = 1; for (let i = 2; i <= n; i++) f *= i; code = 'let f = 1;\nfor (let i = 2; i <= ' + n + '; i++) f *= i;\nconsole.log(f);'; ok = f; ex = [f / n, f * n, f + n]; expl = 'Fatorial de ' + n + '.'; }
+  return {id:'gen.js.' + (GID++), t:'saida', lang:'js', code, ok:String(ok), errados:distr(ok, ex), expl, xp:10, gen:1};
+}
+async function genSql(fw){
+  const t = ri(1, 7); let enun, sol, ord = false; const cid = pick(['Catanduva','Ibirá','Catiguá','Pindorama','Novo Horizonte']), idade = ri(15, 17), disc = pick(['Matemática','Português','Programação']), bim = ri(1, 2), nota = ri(5, 8), curso = pick(['Informática','Química','Edificações']);
+  if (t === 1) { enun = 'Mostre o <b>nome</b> dos alunos com <b>idade maior que ' + idade + '</b>, em ordem alfabética.'; sol = 'SELECT nome FROM alunos WHERE idade > ' + idade + ' ORDER BY nome'; ord = true; }
+  else if (t === 2) { enun = 'Conte quantos alunos moram em <b>' + cid + '</b>.'; sol = "SELECT COUNT(*) FROM alunos WHERE cidade = '" + cid + "'"; }
+  else if (t === 3) { enun = 'Mostre a <b>média</b> das notas de <b>' + disc + '</b> no bimestre ' + bim + ', arredondada com ROUND(valor, 2).'; sol = "SELECT ROUND(AVG(nota), 2) FROM notas WHERE disciplina = '" + disc + "' AND bimestre = " + bim; }
+  else if (t === 4) { enun = 'Mostre cada <b>disciplina</b> e quantas notas <b>maiores ou iguais a ' + nota + '</b> ela tem (disciplina e quantidade).'; sol = 'SELECT disciplina, COUNT(*) FROM notas WHERE nota >= ' + nota + ' GROUP BY disciplina'; }
+  else if (t === 5) { enun = 'Mostre o nome dos alunos de turmas do curso <b>' + curso + '</b> (JOIN com turmas), em ordem alfabética.'; sol = "SELECT a.nome FROM alunos a JOIN turmas t ON a.turma_id = t.id WHERE t.curso = '" + curso + "' ORDER BY a.nome"; ord = true; }
+  else if (t === 6) { enun = 'Mostre as <b>' + ri(3, 5) + ' maiores notas</b> de <b>' + disc + '</b> (só a coluna nota), da maior para a menor.'; const n = enun.match(/(\d) maiores/)[1]; sol = "SELECT nota FROM notas WHERE disciplina = '" + disc + "' ORDER BY nota DESC LIMIT " + n; ord = true; }
+  else { enun = 'Mostre cada <b>cidade</b> e a <b>idade máxima</b> dos alunos dela.'; sol = 'SELECT cidade, MAX(idade) FROM alunos GROUP BY cidade'; }
+  const r = await sqlRodar('escola', sol);
+  if (fw) enun = 'O PHP vai executar uma SQL. ' + enun + ' Escreva a SQL.';
+  return {id:'gen.sql.' + (GID++), t:'sql', lang:fw ? 'phpsql' : 'sql', db:'escola', enun, sol, esp:r.rows, ord, expl:'Uma solução: ' + sol, xp:15, gen:1};
+}
+async function sorteia(lang, usado){
+  for (let k = 0; k < 20; k++) {
+    const gen = RND() < .4 && ['py','php','sql','phpsql','js'].includes(lang);
+    if (gen) {
+      if (lang === 'js') return genJs(); if (lang === 'py') return genPy(); if (lang === 'php') return genPhp(); if (lang === 'sql') return await genSql(false);
+      return RND() < .5 ? await genSql(true) : genPhp();
+    }
+    const pool = MODS.filter(m => m.lang === lang).flatMap(m => m.ex);
+    const e = pick(pool); if (!usado || !usado.has(e.id) || k > 12) return e;
+  }
+}
+
+/* ======================= fase (jogar exercícios) ======================= */
+let F = null; // fase atual
+function vidasHtml(){ return '❤️'.repeat(Math.max(0, F.vidas)) + '🖤'.repeat(Math.max(0, F.max - F.vidas)); }
+function iniciaFase(cfg){
+  F = Object.assign({fila:[], idx:0, vidas:3, max:3, certos:0, xp:0, coins:0, combo:0, melhorCombo:0, reenv:new Set(), erros:0, inf:false}, cfg);
+  proxima();
+}
+async function proxima(){
+  fb(false);
+  if (!F.inf && F.idx >= F.fila.length) return fimFase();
+  if (F.inf && !F.cur) { F.cur = await sorteia(F.lang, F.usado || (F.usado = new Set())); }
+  const ex = F.inf ? F.cur : F.fila[F.idx];
+  F.ex = ex; F.tent = 0; desenhaFase(ex);
+}
+function titulo(){ return F.titulo || ''; }
+function desenhaFase(ex){
+  const total = F.fila.length, ehBoss = !F.inf && F.boss && F.idx >= total - F.boss;
+  const pct = F.inf ? Math.min(100, (F.certos % 10) * 10) : Math.round(F.idx / total * 100);
+  app.innerHTML = '<div id="topo"><button class="sec" data-act="sair" title="Sair">✕</button><div class="bar"><i style="width:' + pct + '%"></i></div><div class="xpm">⭐ ' + F.xp + '</div><div class="hearts">' + vidasHtml() + '</div></div>' +
+    (ehBoss ? '<div class="boss">👹 CHEFÃO — ' + (F.idx - (total - F.boss) + 1) + '/' + F.boss + '</div>' : '') +
+    (F.combo >= 3 ? '<div class="sub">🔥 combo x' + F.combo + '</div>' : '') +
+    '<div id="qa"></div><div class="row" style="margin-top:12px"><button id="bver" class="ok">Verificar</button>' + (ex.t === 'py' || ex.t === 'js' || ex.t === 'sql' ? '<button id="brun" class="sec">▶ Rodar</button>' : '') + (F.mod && !F.inf ? '<button class="sec" data-act="aula2">📖 Aula</button>' : '') + (ex.dica ? '<button class="sec" id="bdica">💡 Dica</button>' : '') + '</div><div id="dicabox"></div>';
+  F.q = montaQ(ex, $('#qa'));
+  $('#bver').onclick = verifica;
+  if ($('#brun')) $('#brun').onclick = () => F.q.rodar && F.q.rodar();
+  if ($('#bdica')) $('#bdica').onclick = () => { $('#dicabox').innerHTML = '<div class="dica">💡 ' + esc(ex.dica) + '</div>'; };
+  window.scrollTo(0, 0);
+}
+function fb(mostrar, ok, html, botao, cb){
+  const el = $('#fb'); if (!mostrar) { el.style.display = 'none'; return; }
+  el.className = ok ? 'ok' : 'ruim'; el.style.display = 'block'; $('.tx', el).innerHTML = html;
+  const b = $('#fbb'); b.textContent = botao || 'Continuar'; b.className = ok ? 'ok' : 'ruim'; b.onclick = cb; b.focus();
+}
+let travado = false;
+async function verifica(){
+  if (travado || !F || !F.q) return; travado = true;
+  try {
+    const ex = F.ex; const r = await F.q.checa();
+    if (r.vazio) { travado = false; return; }
+    const multi = ex.t === 'py' || ex.t === 'js' || ex.t === 'sql';
+    if (r.ok) {
+      F.certos++; F.combo++; F.melhorCombo = Math.max(F.melhorCombo, F.combo);
+      const boss = !F.inf && F.boss && F.idx >= F.fila.length - F.boss; const xp = (ex.xp || 10) * (boss ? 2 : 1) + (F.tent === 0 ? 0 : -3);
+      let moedas = boss ? 6 : 3; if (F.combo % 5 === 0) moedas += 5;
+      F.xp += xp; F.coins += moedas; S.certos++; S.total++; ganhaXP(xp);
+      S.erros = S.erros.filter(i => i !== ex.id); salva();
+      Y(y => { y.evento('code_certos'); });
+      if (F.dia) F.diaAc = (F.diaAc || 0) + 1;
+      fb(true, true, '<b>✅ Certo! +' + xp + ' XP</b>' + (F.combo >= 3 ? ' 🔥x' + F.combo : '') + '<br>' + (ex.expl || ''), 'Continuar', avanca);
+      if (!F.inf) { /* fila continua */ }
+      Y(y => y.beep(880, .08, 'sine'));
+    } else {
+      F.tent++; F.vidas--; F.combo = 0; if (F.tent === 1) { S.total++; if (!S.erros.includes(ex.id) && !ex.gen) { S.erros.push(ex.id); if (S.erros.length > 60) S.erros.shift(); } salva(); }
+      Y(y => y.beep(180, .15, 'sawtooth'));
+      const desiste = !multi || F.tent >= 2 || F.vidas <= 0;
+      if (F.vidas <= 0) { fb(true, false, '<b>💔 Sem vidas!</b><br>' + (r.msg || '') + (r.sol || ''), 'Ver resultado', () => fimFase(true)); }
+      else if (desiste) {
+        fb(true, false, '<b>❌ Não foi dessa vez</b><br>' + (r.msg || '') + (r.sol || '') + '<br>' + (ex.expl || ''), 'Continuar', () => { requeue(ex); avanca(true); });
+        if (r.revela) r.revela();
+      } else {
+        fb(true, false, '<b>❌ Ainda não</b> (' + F.vidas + ' vida' + (F.vidas === 1 ? '' : 's') + ' restante' + (F.vidas === 1 ? '' : 's') + ')<br>' + (r.msg || ''), 'Tentar de novo', () => { fb(false); desenhaVidas(); });
+      }
+      desenhaVidas();
+    }
+  } finally { travado = false; }
+}
+function desenhaVidas(){ const h = $('.hearts'); if (h && F) h.innerHTML = vidasHtml(); const x = $('.xpm'); if (x && F) x.textContent = '⭐ ' + F.xp; }
+function requeue(ex){ if (!F.inf && F.mod && !F.reenv.has(ex.id)) { F.reenv.add(ex.id); F.fila.push(ex); } }
+function avanca(){ if (F.inf) F.cur = null; else F.idx++; proxima(); }
+function sair(){ if (F && F.mod === undefined && F.inf && F.certos > 0) fimFase(); else { F = null; fb(false); home(); } }
+
+function fimFase(semVidas){
+  fb(false);
+  const f = F; const perdeu = f.vidas <= 0 && !f.inf && semVidas;
+  if (f.inf) { // treino
+    const rec = S.rec[f.lang] || 0; const novo = f.certos > rec; if (novo) { S.rec[f.lang] = f.certos; salva(); }
+    Y(y => y.recorde('code_' + f.lang, '💻 YauriCode ' + L[f.lang].nome + ' (acertos no treino)', f.certos));
+    if (f.coins) Y(y => y.ganhar(f.coins, 0, 'YauriCode'));
+    app.innerHTML = '<div class="cent"><h1>🏋️ Treino encerrado</h1><div class="card"><div style="font-size:20px">Acertos: <b>' + f.certos + '</b> · Maior combo: 🔥' + f.melhorCombo + '<br>XP: <b>+' + f.xp + '</b> · 🪙 ' + f.coins + '</div>' + (novo && f.certos ? '<p>🏆 Novo recorde nessa trilha!</p>' : '<p class="sub">Recorde: ' + (S.rec[f.lang] || 0) + ' acertos</p>') + '</div><div class="row" style="justify-content:center"><button data-act="treino" data-l="' + f.lang + '">Treinar de novo</button><button class="sec" data-act="home">Início</button></div></div>';
+    F = null; return;
+  }
+  if (f.dia) {
+    const todas = f.diaAc === f.fila.length; const coins = (f.diaAc || 0) * 12 + (todas ? 60 : 0);
+    S.dia = hojeStr(); S.diaRes = {ac:f.diaAc || 0, n:f.fila.length}; salva(); ganhaXP(todas ? 40 : 10);
+    Y(y => { y.ganhar(coins, 0, 'Desafio do dia'); y.evento('code_dia'); if (todas) y.darRaro && RND() < .25 && y.darRaro(); });
+    app.innerHTML = '<div class="cent"><h1>📅 Desafio do dia</h1><div class="card"><div style="font-size:22px">Você acertou <b>' + (f.diaAc || 0) + '/' + f.fila.length + '</b></div><div>🪙 +' + coins + (todas ? ' · ⭐ perfeito!' : '') + '</div></div><button data-act="home">Início</button></div>';
+    F = null; return;
+  }
+  if (f.rev) { app.innerHTML = '<div class="cent"><h1>🔁 Revisão feita</h1><div class="card">Acertos: ' + f.certos + '<br>Ainda faltam ' + S.erros.length + ' na lista de erros.</div><button data-act="home">Início</button></div>'; if (f.coins) Y(y => y.ganhar(f.coins, 0, 'Revisão')); F = null; return; }
+  const m = MODS.find(x => x.id === f.mod); const est = perdeu ? 0 : Math.max(1, f.vidas);
+  if (perdeu) {
+    app.innerHTML = '<div class="cent"><h1>💔 Sem vidas</h1><div class="card">Você acertou ' + f.certos + ' antes de cair.<br>Releia a aula e tente de novo — os erros ficam salvos na Revisão.</div><div class="row" style="justify-content:center"><button data-act="aula" data-m="' + m.id + '">📖 Ver aula</button><button class="ok" data-act="fase" data-m="' + m.id + '">Tentar de novo</button><button class="sec" data-act="trilha" data-l="' + m.lang + '">Voltar</button></div></div>'; F = null; return;
+  }
+  const prog = S.mods[m.id] || (S.mods[m.id] = {est:0, n:0}); const primeira = prog.n === 0; const melhorou = est > prog.est; prog.est = Math.max(prog.est, est); prog.n++;
+  const coins = f.coins + 25 + est * 10 + (primeira ? 30 : 0); salva(); ganhaXP(20 + est * 10);
+  Y(y => { y.ganhar(coins, 0, 'fase de código'); y.evento('code_fases'); });
+  const idx = MODS.indexOf(m), prox = MODS[idx + 1] && MODS[idx + 1].lang === m.lang ? MODS[idx + 1] : null;
+  app.innerHTML = '<div class="cent"><h1>🎉 Fase concluída!</h1><div class="sub">' + m.emoji + ' ' + esc(m.nome) + '</div><div class="estrelas">' + '⭐'.repeat(est) + '<span style="opacity:.25">' + '⭐'.repeat(3 - est) + '</span></div><div class="card"><div style="font-size:19px">Acertos: <b>' + f.certos + '</b> · Maior combo: 🔥' + f.melhorCombo + '<br>⭐ XP: <b>+' + (f.xp + 20 + est * 10) + '</b> · 🪙 +' + coins + '</div>' + (primeira ? '<p>✨ Primeira vez: bônus!</p>' : '') + '</div><div class="row" style="justify-content:center">' + (prox ? '<button class="ok" data-act="aula" data-m="' + prox.id + '">Próxima: ' + prox.emoji + ' ' + esc(prox.nome) + '</button>' : '') + '<button class="sec" data-act="fase" data-m="' + m.id + '">Jogar de novo</button><button class="sec" data-act="trilha" data-l="' + m.lang + '">Trilha</button></div></div>';
+  F = null;
+}
+
+/* ======================= tipos de exercício ======================= */
+function montaQ(ex, el){
+  const lg = ex.lang || 'py';
+  const enun = ex.enun ? '<div class="q">' + ex.enun + '</div>' : '';
+  const tipo = {saida:qOpcoes, teoria:qOpcoes, lacuna:qLacuna, ordenar:qOrdenar, bug:qBug, digite:qDigite, py:qPy, js:qJs, sql:qSql}[ex.t];
+  return tipo(ex, el, lg, enun);
+}
+function qOpcoes(ex, el, lg, enun){
+  const ehSaida = ex.t === 'saida';
+  const ops = shuffle([ex.ok].concat(ex.errados)); let sel = null;
+  const pergunta = ehSaida ? (ex.enun ? '<div class="q">' + ex.enun + '</div>' : '<div class="q">O que esse código <b>imprime</b>?</div>') : '<div class="q">' + ex.enun + '</div>';
+  el.innerHTML = pergunta + (ehSaida ? codeHtml(ex.code, ex.lang === 'sql' ? 'sql' : lg) : '') + '<div class="opts">' + ops.map((o, i) => '<div class="opt" data-i="' + i + '">' + esc(o) + '</div>').join('') + '</div>';
+  const os = el.querySelectorAll('.opt');
+  os.forEach(o => o.onclick = () => { sel = +o.dataset.i; os.forEach(x => x.classList.toggle('sel', x === o)); });
+  return {checa(){ if (sel === null) return {vazio:true}; const ok = ops[sel] === ex.ok; os.forEach((o, i) => { if (ops[i] === ex.ok) o.classList.add('certa'); else if (i === sel) o.classList.add('errada'); });
+    return {ok, msg:ok ? '' : 'Resposta certa: <code>' + esc(ex.ok) + '</code>'}; }};
+}
+function qLacuna(ex, el, lg, enun){
+  const n = ex.resp.length; const val = Array(n).fill(null); const chips = shuffle(ex.chips.map((c, i) => ({c, i})));
+  let k = 0; let src = ex.code.replace(/___/g, () => '\u0001' + String.fromCharCode(97 + k++) + '\u0001');
+  const html = codeHtml(src, lg).replace(/\u0001([a-z])\u0001/g, (_, i) => '<span class="slot" data-s="' + (i.charCodeAt(0) - 97) + '">&nbsp;&nbsp;&nbsp;</span>');
+  el.innerHTML = '<div class="q">Complete o código' + (ex.esperado ? ' para que ele imprima <code>' + esc(ex.esperado.replace(/\n/g, ' ⏎ ')) + '</code>' : '') + ':</div>' + html + '<div class="chips">' + chips.map(o => '<span class="chip" data-i="' + o.i + '">' + esc(o.c) + '</span>').join('') + '</div>';
+  const slots = el.querySelectorAll('.slot'), cs = el.querySelectorAll('.chip');
+  function pinta(){ slots.forEach((s, i) => { s.textContent = val[i] === null ? '   ' : ex.chips[val[i]]; s.classList.toggle('cheio', val[i] !== null); }); cs.forEach(c => c.classList.toggle('usado', val.includes(+c.dataset.i))); }
+  cs.forEach(c => c.onclick = () => { const j = val.indexOf(null); if (j >= 0) { val[j] = +c.dataset.i; pinta(); } });
+  slots.forEach((s, i) => s.onclick = () => { val[i] = null; pinta(); });
+  return {checa(){ if (val.includes(null)) return {vazio:true}; const ok = val.every((v, i) => ex.chips[v] === ex.resp[i]); slots.forEach((s, i) => { s.style.borderBottomColor = ex.chips[val[i]] === ex.resp[i] ? '#22c55e' : '#ef4444'; });
+    return {ok, msg:ok ? '' : 'Certo seria: <code>' + esc(ex.resp.join(' , ')) + '</code>'}; }};
+}
+function qOrdenar(ex, el, lg){
+  const ordem = ex.linhas.map((l, i) => ({l, i})); let emb = shuffle(ordem); let rs = ex.linhas.join('\n') === emb.map(x => x.l).join('\n') ? shuffle(ordem) : emb; let mont = [];
+  const cod = lg;
+  el.innerHTML = '<div class="q">Coloque as linhas na ordem certa (clique para mover):</div><div class="ord" id="o1"></div><div class="sub">Sua ordem ⬆ · Linhas disponíveis ⬇</div><div class="ord" id="o2"></div>';
+  const o1 = $('#o1', el), o2 = $('#o2', el);
+  function pinta(){ o1.innerHTML = mont.map((x, k) => '<div class="it" data-k="' + k + '">' + hl(x.l, cod) + '</div>').join(''); o2.innerHTML = rs.map((x, k) => '<div class="it" data-k="' + k + '">' + hl(x.l, cod) + '</div>').join('');
+    o1.querySelectorAll('.it').forEach(e => e.onclick = () => { const x = mont.splice(+e.dataset.k, 1)[0]; rs.push(x); pinta(); });
+    o2.querySelectorAll('.it').forEach(e => e.onclick = () => { const x = rs.splice(+e.dataset.k, 1)[0]; mont.push(x); pinta(); }); }
+  pinta();
+  return {checa(){ if (rs.length) return {vazio:true}; const ok = mont.map(x => x.l).join('\n') === ex.linhas.join('\n'); return {ok, msg:ok ? '' : 'Ordem certa:<pre class="code" style="margin:6px 0">' + ex.linhas.map(l => esc(l)).join('\n') + '</pre>'}; }};
+}
+function qBug(ex, el, lg){
+  let sel = null; const ln = ex.code.join ? ex.code.join('\n') : ex.code;
+  el.innerHTML = '<div class="q">' + (ex.enun || '🐛 Tem um bug nesse código. <b>Clique na linha com o problema</b>:') + '</div>' + codeHtml(ln, lg, {click:true});
+  const ls = el.querySelectorAll('.l'); ls.forEach(l => l.onclick = () => { sel = +l.dataset.i; ls.forEach(x => x.classList.toggle('sel', x === l)); });
+  return {checa(){ if (sel === null) return {vazio:true}; const ok = sel === ex.linha; ls.forEach((l, i) => { if (i === ex.linha) l.classList.add('certa'); else if (i === sel) l.classList.add('errada'); }); return {ok, msg:ok ? '' : 'O problema estava na linha destacada em verde.'}; }};
+}
+function qDigite(ex, el){
+  el.innerHTML = '<div class="q">' + ex.enun + '</div><input class="dg" id="dg" autocomplete="off" spellcheck="false" placeholder="digite aqui...">';
+  const i = $('#dg', el); setTimeout(() => i.focus(), 50); i.onkeydown = e => { if (e.key === 'Enter') verifica(); };
+  return {checa(){ if (!i.value.trim()) return {vazio:true}; const ok = ex.aceitas.map(normDg).includes(normDg(i.value)); return {ok, msg:ok ? '' : 'Resposta: <code>' + esc(ex.aceitas[0]) + '</code>'}; }};
+}
+function prepEditor(ta){ ta.onkeydown = e => { if (e.key === 'Tab') { e.preventDefault(); const s = ta.selectionStart; ta.value = ta.value.slice(0, s) + '    ' + ta.value.slice(ta.selectionEnd); ta.selectionStart = ta.selectionEnd = s + 4; } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); verifica(); } }; }
+function qPy(ex, el){
+  el.innerHTML = '<div class="q">' + ex.enun + '</div><textarea class="ed" id="ed" spellcheck="false">' + esc(ex.starter) + '</textarea><div class="sub">Dica: Tab indenta · Ctrl+Enter verifica. Os testes ficam escondidos.</div><div id="rs"></div>';
+  const ta = $('#ed', el), rs = $('#rs', el); prepEditor(ta);
+  function mostra(r, extra){ rs.innerHTML = '<div class="saida' + (r.erro ? ' erro' : '') + '">' + esc((r.out || '') + (r.erro ? '\n' + r.erro : '') || '(sem saída)') + '</div>' + (extra || ''); }
+  return {
+    async rodar(){ rs.innerHTML = '<div class="sub">Rodando…</div>'; mostra(await pyRodar(ta.value)); },
+    async checa(){
+      if (!ta.value.trim() || ta.value.trim() === ex.starter.trim()) { return {vazio:true}; }
+      rs.innerHTML = '<div class="sub">Testando…</div>'; const r = await pyRodar(ta.value + '\n' + ex.teste);
+      if (r.erro) { mostra(r); return {ok:false, msg:'Seu código deu erro: <code>' + esc(r.erro.split('\n')[0]) + '</code>', sol:solHtml(ex), revela:() => {}}; }
+      const ok = normTxt(r.out) === normTxt(ex.esperado);
+      mostra(r, ok ? '' : '<div class="sub">Esperado:</div><div class="saida">' + esc(ex.esperado) + '</div>');
+      return {ok, msg:ok ? '' : 'A saída dos testes não bateu com a esperada.', sol:solHtml(ex)};
+    }};
+  function solHtml(ex){ return F && F.tent >= 2 || F.vidas <= 0 ? '<br><b>Uma solução:</b><pre class="code" style="margin:6px 0">' + esc(ex.sol) + '</pre>' : ''; }
+}
+function qJs(ex, el){
+  el.innerHTML = '<div class="q">' + ex.enun + '</div><textarea class="ed" id="ed" spellcheck="false">' + esc(ex.starter) + '</textarea><div class="sub">Dica: Tab indenta · Ctrl+Enter verifica. Os testes ficam escondidos.</div><div id="rs"></div>';
+  const ta = $('#ed', el), rs = $('#rs', el); prepEditor(ta);
+  function mostra(r, extra){ rs.innerHTML = '<div class="saida' + (r.erro ? ' erro' : '') + '">' + esc((r.out || '') + (r.erro ? '\n' + r.erro : '') || '(sem saída)') + '</div>' + (extra || ''); }
+  return {
+    async rodar(){ rs.innerHTML = '<div class="sub">Rodando…</div>'; mostra(await jsRodar(ta.value)); },
+    async checa(){
+      if (!ta.value.trim() || ta.value.trim() === ex.starter.trim()) { return {vazio:true}; }
+      rs.innerHTML = '<div class="sub">Testando…</div>'; const r = await jsRodar(ta.value + '\n' + ex.teste);
+      if (r.erro) { mostra(r); return {ok:false, msg:'Seu código deu erro: <code>' + esc(r.erro.split('\n')[0]) + '</code>', sol:solHtml(ex), revela:() => {}}; }
+      const ok = normTxt(r.out) === normTxt(ex.esperado);
+      mostra(r, ok ? '' : '<div class="sub">Esperado:</div><div class="saida">' + esc(ex.esperado) + '</div>');
+      return {ok, msg:ok ? '' : 'A saída dos testes não bateu com a esperada.', sol:solHtml(ex)};
+    }};
+  function solHtml(ex){ return F && F.tent >= 2 || F.vidas <= 0 ? '<br><b>Uma solução:</b><pre class="code" style="margin:6px 0">' + esc(ex.sol) + '</pre>' : ''; }
+}
+function esquemaHtml(db){
+  const tabs = []; DBS[db].replace(/CREATE TABLE (\w+)\(([^)]*)\)/g, (_, t, c) => { tabs.push([t, c.split(',').map(x => x.trim().split(' ')[0])]); });
+  return '<div class="esq">' + tabs.map(t => '<div class="tb"><b>' + t[0] + '</b>' + t[1].map(c => '<span>' + c + '</span>').join('') + '<button class="sec" data-ver="' + t[0] + '">ver dados</button></div>').join('') + '</div><div id="dados"></div>';
+}
+function tabelaHtml(r, max){ if (!r.cols.length) return '<div class="sub">(nenhuma linha)</div>'; max = max || 25; return '<table class="res"><tr>' + r.cols.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr>' + r.rows.slice(0, max).map(l => '<tr>' + l.map(v => '<td>' + esc(v === null ? 'NULL' : v) + '</td>').join('') + '</tr>').join('') + '</table>' + (r.rows.length > max ? '<div class="sub">… e mais ' + (r.rows.length - max) + ' linhas</div>' : '') + '<div class="sub">' + r.rows.length + ' linha(s)</div>'; }
+function qSql(ex, el){
+  el.innerHTML = '<div class="q">' + ex.enun + '</div>' + esquemaHtml(ex.db) + '<textarea class="ed" id="ed" spellcheck="false" placeholder="Escreva sua SQL aqui..." style="min-height:120px"></textarea><div class="sub">Ctrl+Enter verifica · ▶ Rodar mostra o resultado sem gastar vida' + (ex.verif ? ' · a conferência olha o estado das tabelas depois do seu comando' : '') + '</div><div id="rs"></div>';
+  const ta = $('#ed', el), rs = $('#rs', el); prepEditor(ta); setTimeout(() => ta.focus(), 50);
+  el.querySelectorAll('[data-ver]').forEach(b => b.onclick = async () => { const r = await sqlRodar(ex.db, 'SELECT * FROM ' + b.dataset.ver + ' LIMIT 6'); $('#dados', el).innerHTML = '<div class="sub">' + b.dataset.ver + ' (primeiras linhas)</div>' + tabelaHtml(r, 6); });
+  const solH = () => F && (F.tent >= 2 || F.vidas <= 0) ? '<br><b>Uma solução:</b><pre class="code" style="margin:6px 0">' + hl(ex.sol, 'sql') + '</pre>' : '';
+  return {
+    async rodar(){ if (!ta.value.trim()) return; rs.innerHTML = '<div class="sub">Rodando…</div>'; const r = await sqlRodar(ex.db, ta.value); rs.innerHTML = r.erro ? '<div class="saida erro">' + esc(r.erro) + '</div>' : tabelaHtml(r); },
+    async checa(){
+      if (!ta.value.trim()) return {vazio:true};
+      const r = await sqlRodar(ex.db, ta.value, ex.verif);
+      if (r.erro) { rs.innerHTML = '<div class="saida erro">' + esc(r.erro) + '</div>'; return {ok:false, msg:'Erro de SQL: <code>' + esc(r.erro) + '</code>', sol:solH()}; }
+      rs.innerHTML = tabelaHtml(r);
+      const ok = sqlIgual(r.rows, ex.esp, ex.ord);
+      let msg = '';
+      if (!ok) { const nc = ex.esp[0] ? ex.esp[0].length : 0; if (r.cols.length !== nc) msg = 'Seu resultado tem ' + r.cols.length + ' coluna(s); o esperado tem ' + nc + '.'; else if (r.rows.length !== ex.esp.length) msg = 'Seu resultado tem ' + r.rows.length + ' linha(s); o esperado tem ' + ex.esp.length + '.'; else msg = ex.ord ? 'As linhas ou a ordem não batem com o esperado.' : 'Os valores não batem com o esperado.'; }
+      return {ok, msg, sol:solH()};
+    }};
+}
+
+/* ======================= telas ======================= */
+function hojeStr(){ const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function pctLang(l){ const ms = MODS.filter(m => m.lang === l); const f = ms.filter(m => (S.mods[m.id] || {}).est > 0).length; return {f, n:ms.length, pct:Math.round(f / ms.length * 100)}; }
+function home(){
+  F = null; fb(false); const p = patente();
+  app.innerHTML = '<h1>💻 YauriCode</h1><div class="sub">Aprenda Python, PHP, SQL, JavaScript, HTML, CSS, Git e Terminal jogando. Tudo offline, rodando código de verdade.</div>' +
+    '<div class="card pat"><div style="font-size:34px">' + p.emoji + '</div><div><div class="n">' + p.nome + '</div><div class="sub">⭐ ' + S.xp + ' XP' + (p.fim ? ' · próxima patente em ' + (p.fim - S.xp) + ' XP' : ' · patente máxima!') + '</div></div><div class="bar"><i style="width:' + p.pct + '%"></i></div></div>' +
+    '<h2>Trilhas</h2><div class="grid">' + Object.keys(L).map(l => { const q = pctLang(l); return '<div class="card tr" style="--c:' + L[l].cor + '" data-act="trilha" data-l="' + l + '"><div class="big">' + L[l].emoji + '</div><b>' + L[l].nome + '</b><div class="sub">' + L[l].txt + '</div><div class="bar" style="margin-top:8px"><i style="width:' + q.pct + '%"></i></div><div class="sub">' + q.f + '/' + q.n + ' fases</div></div>'; }).join('') + '</div>' +
+    '<h2>Modos</h2><div class="grid">' +
+    '<div class="card tr" style="--c:#fb7185" data-act="diario"><div class="big">📅</div><b>Desafio do dia</b><div class="sub">' + (S.dia === hojeStr() ? '✅ Feito hoje (' + S.diaRes.ac + '/' + S.diaRes.n + ')' : '5 questões misturadas · bônus de moedas') + '</div></div>' +
+    '<div class="card tr" style="--c:#fbbf24" data-act="treinomenu"><div class="big">🏋️</div><b>Treino infinito</b><div class="sub">Questões geradas na hora — praticamente nunca repete</div></div>' +
+    '<div class="card tr" style="--c:#a78bfa" data-act="revisao"><div class="big">🔁</div><b>Revisão de erros</b><div class="sub">' + S.erros.length + ' questão(ões) pra refazer</div></div>' +
+    '<div class="card tr" style="--c:#34d399" data-act="stats"><div class="big">📊</div><b>Estatísticas</b><div class="sub">' + S.certos + ' acertos · ' + (S.total ? Math.round(S.certos / S.total * 100) : 0) + '% de aproveitamento</div></div></div>';
+}
+function trilha(l){
+  fb(false); const ms = MODS.filter(m => m.lang === l); let prox = ms.find(m => !((S.mods[m.id] || {}).est > 0));
+  app.innerHTML = '<div class="row"><button class="sec" data-act="home">← Início</button></div><h1>' + L[l].emoji + ' ' + L[l].nome + '</h1><div class="sub">' + L[l].txt + '. Cada fase tem aula, exercícios e um chefão no final. ⭐ = vidas que sobraram.</div>' +
+    [1, 2, 3].map(nv => { const g = ms.filter(m => (m.nivel || 1) === nv); if (!g.length) return ''; const f = g.filter(m => (S.mods[m.id] || {}).est > 0).length;
+      return '<h2>' + NIVEIS[nv][0] + ' ' + NIVEIS[nv][1] + ' <span class="sub">' + f + '/' + g.length + ' fases</span></h2>' + g.map(m => { const i = ms.indexOf(m); const pr = S.mods[m.id] || {est:0}; return '<div class="card mod' + (m === prox ? ' prox' : '') + '" style="--c:' + L[l].cor + '" data-act="aula" data-m="' + m.id + '"><div class="ic">' + m.emoji + '</div><div><b>' + (i + 1) + '. ' + esc(m.nome) + '</b><div class="sub">' + m.ex.length + ' exercícios' + (m === prox ? ' · ▶ recomendada' : '') + '</div></div><div class="st">' + (pr.est ? '⭐'.repeat(pr.est) : '·') + '</div></div>'; }).join(''); }).join('');
+}
+function aula(id){
+  fb(false); const m = MODS.find(x => x.id === id);
+  app.innerHTML = '<div class="row"><button class="sec" data-act="trilha" data-l="' + m.lang + '">← ' + L[m.lang].nome + '</button></div><h1>' + m.emoji + ' ' + esc(m.nome) + '</h1><div class="card aula">' + m.aula + '</div><div class="row"><button class="ok" data-act="fase" data-m="' + m.id + '">▶ Começar a fase (' + m.ex.length + ' exercícios)</button></div><div class="sub" style="margin-top:8px">Você tem 3 vidas. Errou? A questão volta no fim da fase.</div>';
+}
+function fase(id){
+  const m = MODS.find(x => x.id === id); RND = Math.random;
+  const norm = m.ex.filter(e => !e.boss);
+  const ex = m.ex.slice(); const boss = Math.min(2, Math.floor(ex.length / 4));
+  // chefão = as últimas questões; as demais embaralhadas
+  const corpo = shuffle(ex.slice(0, ex.length - boss)), fim = ex.slice(ex.length - boss);
+  iniciaFase({fila:corpo.concat(fim), mod:id, lang:m.lang, boss, titulo:m.nome});
+}
+function treinoMenu(){
+  app.innerHTML = '<div class="row"><button class="sec" data-act="home">← Início</button></div><h1>🏋️ Treino infinito</h1><div class="sub">Questões geradas na hora (valores aleatórios) + banco de exercícios. 3 vidas, combo e recorde.</div><div class="grid">' + Object.keys(L).map(l => '<div class="card tr" style="--c:' + L[l].cor + '" data-act="treino" data-l="' + l + '"><div class="big">' + L[l].emoji + '</div><b>' + L[l].nome + '</b><div class="sub">Recorde: ' + (S.rec[l] || 0) + ' acertos</div></div>').join('') + '</div>';
+}
+function diario(){
+  if (S.dia === hojeStr()) { Y(y => y.toast('Você já fez o desafio de hoje. Volte amanhã!')); return; }
+  const d = new Date(); const r = mulberry(d.getFullYear() * 400 + (d.getMonth() + 1) * 40 + d.getDate()); const todos = MODS.flatMap(m => m.ex);
+  const alvo = ['py','php','sql','phpsql','js','git']; const fila = []; const ls = {};
+  alvo.forEach(l => { const pool = MODS.filter(m => m.lang === l).flatMap(m => m.ex).filter(e => e.t !== 'py' && e.t !== 'js' && !fila.includes(e)); fila.push(pool[Math.floor(r() * pool.length)]); });
+  iniciaFase({fila, dia:1, titulo:'Desafio do dia', max:3});
+}
+function revisao(){
+  const fila = S.erros.map(i => EXS[i]).filter(Boolean).slice(0, 10);
+  if (!fila.length) { Y(y => y.toast('Nenhum erro pra revisar. Mandou bem! 🎉')); return; }
+  iniciaFase({fila, rev:1, titulo:'Revisão'});
+}
+function stats(){
+  app.innerHTML = '<div class="row"><button class="sec" data-act="home">← Início</button></div><h1>📊 Estatísticas</h1><div class="card"><div style="font-size:18px">⭐ XP total: <b>' + S.xp + '</b><br>✅ Acertos: <b>' + S.certos + '</b> de ' + S.total + ' tentativas<br>🔁 Erros na revisão: <b>' + S.erros.length + '</b></div></div>' + Object.keys(L).map(l => { const q = pctLang(l); return '<div class="card"><b>' + L[l].emoji + ' ' + L[l].nome + '</b> — ' + q.f + '/' + q.n + ' fases · recorde de treino: ' + (S.rec[l] || 0) + '<div class="bar" style="margin-top:6px"><i style="width:' + q.pct + '%"></i></div></div>'; }).join('') +
+    '<h2>Patentes</h2><div class="card">' + PAT.map(p => '<div style="opacity:' + (S.xp >= p[0] ? 1 : .4) + '">' + p[2] + ' <b>' + p[1] + '</b> <span class="sub">(' + p[0] + ' XP)</span></div>').join('') + '</div>';
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]'); if (!t) return; const a = t.dataset.act;
+  if (a === 'home') home(); else if (a === 'trilha') trilha(t.dataset.l); else if (a === 'aula') aula(t.dataset.m);
+  else if (a === 'fase') fase(t.dataset.m); else if (a === 'treinomenu') treinoMenu(); else if (a === 'treino') iniciaFase({inf:true, lang:t.dataset.l, titulo:'Treino'});
+  else if (a === 'diario') diario(); else if (a === 'revisao') revisao(); else if (a === 'stats') stats();
+  else if (a === 'sair') { if (F && F.inf && F.certos) fimFase(); else if (confirm('Sair da fase? O progresso dela não é salvo.')) { const l = F && F.lang; F = null; fb(false); l ? trilha(l) : home(); } }
+  else if (a === 'aula2') { const id = F.mod; if (confirm('Voltar para a aula? Você perde o andamento desta fase.')) { F = null; fb(false); aula(id); } }
+});
+document.addEventListener('keydown', e => {
+  if (!F || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+  if (e.key === 'Enter') { const b = $('#fb'); if (b.style.display === 'block') { if (document.activeElement !== $('#fbb')) $('#fbb').click(); } else verifica(); }
+  else if (/^[1-4]$/.test(e.key)) { const o = document.querySelectorAll('.opt'); if (o[+e.key - 1]) o[+e.key - 1].click(); }
+});
+window.__code = {get S(){return S}, get F(){return F}, EXS, MODS, home, trilha, aula, fase, verifica, pyRodar, sqlRodar, sqlIgual, genPy, genPhp, genSql, genJs, jsRodar, iniciaFase, montaQ, fimFase};
+home();
+</script></body></html>

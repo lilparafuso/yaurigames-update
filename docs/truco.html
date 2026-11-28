@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Truco</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:radial-gradient(#1f6b43,#0d3b24);color:#fff;font-family:system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;user-select:none}
+a.v{position:fixed;top:8px;left:10px;color:#cfe;text-decoration:none;font-weight:700}
+h1{margin:10px 0 0}
+#placar{display:flex;gap:30px;font-size:22px;font-weight:800;margin:6px}
+#placar span{background:#0006;padding:4px 16px;border-radius:10px}
+#valor{font-weight:800;color:#ffd54f;min-height:24px}
+.linha{display:flex;gap:10px;justify-content:center;min-height:104px;margin:6px}
+.carta{width:70px;height:100px;border-radius:9px;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:26px;box-shadow:0 3px 8px #0008;position:relative}
+.carta.r{color:#c62828}.carta small{font-size:11px;position:absolute;top:4px;left:6px}
+.carta.m{outline:3px solid #ffd54f}
+.verso{width:70px;height:100px;border-radius:9px;border:3px solid;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 3px 8px #0008}
+#mesa{display:flex;gap:26px;align-items:center;background:#0004;border-radius:16px;padding:10px 24px;margin:6px;min-width:340px;justify-content:center}
+.mine{cursor:pointer;transition:transform .1s}.mine:hover{transform:translateY(-8px)}
+#msg{min-height:26px;font-weight:800;text-align:center;font-size:17px}
+#bt{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px}
+#bt button{background:#b71c1c;border:0;color:#fff;font-weight:800;font-size:16px;padding:10px 20px;border-radius:10px;cursor:pointer;box-shadow:0 3px 0 #600}
+#bt button.g{background:#2d6a4f;box-shadow:0 3px 0 #123}#bt button.n{background:#455a64;box-shadow:0 3px 0 #222}
+#bt button:disabled{opacity:.4}
+.dots{font-size:20px;letter-spacing:4px}
+</style></head><body>
+<a class="v" href="index.html">← Menu</a>
+<h1>🃏 Truco</h1>
+<div id="placar"><span>Você <b id="pe">0</b></span><span>CPU <b id="pc">0</b></span></div>
+<div id="valor"></div>
+<div class="linha" id="cpuMao"></div>
+<div id="mesa"><div><div style="font-size:11px;text-align:center">Vira</div><div id="vira"></div><div id="manilha" style="white-space:pre;font-size:13px;font-weight:800;text-align:center;color:#ffd54f;margin-top:4px"></div></div><div id="jc"></div><div id="jm"></div><div class="dots" id="dots"></div></div>
+<div class="linha" id="minhaMao"></div>
+<div id="msg"></div>
+<div id="bt"></div>
+<script>window.YAURI_CHIP_POS='tr'</script>
+<script src="dados/progresso.js"></script>
+<script src="shared.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const ORD=['4','5','6','7','Q','J','K','A','2','3'],NAIPES=['♦','♠','♥','♣'],VAL=[1,3,6,9,12],NOMES={3:'TRUCO',6:'SEIS',9:'NOVE',12:'DOZE'};
+const esc=Yauri.eq('cartas').d;
+let P={eu:0,cpu:0},E;
+const poder=(c,man)=>c.r===man?20+NAIPES.indexOf(c.n):ORD.indexOf(c.r);
+const eMan=c=>c.r===E.man;
+function baralho(){const b=[];ORD.forEach(r=>NAIPES.forEach(n=>b.push({r,n})));return b.sort(()=>Math.random()-.5)}
+function cartaHTML(c,mine,i){const d=document.createElement('div');d.className='carta'+((c.n==='♥'||c.n==='♦')?' r':'')+(mine?' mine':'')+(eMan(c)?' m':'');d.innerHTML=`<small>${c.r}</small>${c.r}${c.n}`;if(mine)d.onclick=()=>jogaMinha(i);return d}
+function versoHTML(){const d=document.createElement('div');d.className='verso';d.style.background=esc.v1;d.style.borderColor=esc.v2;d.textContent=esc.e;return d}
+function msg(t){$('msg').textContent=t}
+function novoJogo(){P={eu:0,cpu:0};E={maoDe:'cpu',fim:false};novaMao()}
+function novaMao(){
+  E.maoDe=E.maoDe==='me'?'cpu':'me';
+  const b=baralho();E.me=b.splice(0,3);E.cpu=b.splice(0,3);E.vira=b.pop();E.man=ORD[(ORD.indexOf(E.vira.r)+1)%10];
+  E.tricks=[];E.valor=1;E.last=null;E.pend=null;E.turn=E.maoDe;E.jm=null;E.jc=null;E.lock=false;E.ini=E.maoDe;
+  msg('Nova mão! Manilha: '+E.man);desenha();
+  if(E.turn==='cpu')setTimeout(vezCpu,700);
+}
+function desenha(){
+  $('pe').textContent=P.eu;$('pc').textContent=P.cpu;$('valor').textContent='Mão vale '+E.valor+(E.valor>1?' pontos 🔥':' ponto');
+  $('manilha').textContent='Manilha: '+E.man+'\n♣ > ♥ > ♠ > ♦';$('vira').innerHTML='';$('vira').appendChild(cartaHTML(E.vira,false));
+  $('cpuMao').innerHTML='';E.cpu.forEach(()=>$('cpuMao').appendChild(versoHTML()));
+  $('minhaMao').innerHTML='';E.me.forEach((c,i)=>$('minhaMao').appendChild(cartaHTML(c,true,i)));
+  $('jc').innerHTML='';if(E.jc)$('jc').appendChild(cartaHTML(E.jc,false));
+  $('jm').innerHTML='';if(E.jm)$('jm').appendChild(cartaHTML(E.jm,false));
+  $('dots').textContent=E.tricks.map(t=>t==='me'?'🟢':t==='cpu'?'🔴':'⚪').join('');
+  botoes();
+}
+function botoes(){
+  const B=$('bt');B.innerHTML='';if(E.fim)return;
+  if(E.pend&&E.pend.by==='cpu'){
+    const nx=VAL[VAL.indexOf(E.pend.val)+1];
+    B.innerHTML=`<button class="g" id="ac">✅ Aceitar (${E.pend.val})</button><button class="n" id="co">🏃 Correr</button>`+(nx?`<button id="au">🔥 ${NOMES[nx]}!</button>`:'');
+    $('ac').onclick=()=>{E.valor=E.pend.val;E.last='cpu';E.pend=null;msg('Aceitou! Mão vale '+E.valor);desenha();if(E.turn==='cpu')setTimeout(vezCpu,600)};
+    $('co').onclick=()=>{const v=E.valor;E.pend=null;fimMao('cpu',v,'Você correu 🏃')};
+    if(nx)$('au').onclick=()=>{E.valor=E.pend.val;E.pend=null;E.last='me';pedeTruco()};
+    return;
+  }
+  const nx=VAL[VAL.indexOf(E.valor)+1];
+  if(nx&&E.last!=='me'&&E.turn==='me'&&!E.lock){B.innerHTML=`<button id="tr">🗣 ${NOMES[nx]}!</button>`;$('tr').onclick=()=>pedeTruco()}
+}
+function pedeTruco(){
+  const nx=VAL[VAL.indexOf(E.valor)+1];E.pend={by:'me',val:nx};E.lock=true;msg('Você: '+NOMES[nx]+'!!! 🗣');Yauri.beep(300,.2,'square');desenha();
+  setTimeout(()=>cpuResponde(nx),900);
+}
+function forca(mao){const ps=mao.map(c=>poder(c,E.man)).sort((a,b)=>b-a);const a=ps[0]||0,b=ps[1]!==undefined?ps[1]:0;return(a*1.4+b*.6)/(23*2)+.04}
+function cpuResponde(val){
+  const s=forca(E.cpu)+(E.tricks.filter(t=>t==='cpu').length-E.tricks.filter(t=>t==='me').length)*.12,r=Math.random();
+  const nx=VAL[VAL.indexOf(val)+1];
+  if(nx&&s>.88&&r<.45){E.valor=val;E.last='cpu';E.pend={by:'cpu',val:nx};msg('CPU: '+NOMES[nx]+' de volta!! 😈');E.lock=false;desenha();return}
+  const lim=val===3?.4:val===6?.55:.65;
+  if(s>lim||r<.12){E.valor=val;E.last='me';E.pend=null;E.lock=false;msg('CPU aceitou. Mão vale '+val);desenha();if(E.turn==='cpu')setTimeout(vezCpu,700)}
+  else{E.pend=null;E.lock=false;fimMao('me',E.valor,'CPU correu! 🏃')}
+}
+function jogaMinha(i){
+  if(E.turn!=='me'||E.lock||E.pend||E.fim)return;
+  E.jm=E.me.splice(i,1)[0];Yauri.beep(500,.05);
+  if(E.jc){resolveVaza()}else{E.turn='cpu';desenha();setTimeout(vezCpu,700)}
+  if(!E.jc||true)desenha();
+}
+function vezCpu(){
+  if(E.fim||E.pend)return;
+  // pedir truco?
+  const nx=VAL[VAL.indexOf(E.valor)+1];
+  if(nx&&E.last!=='cpu'){const s=forca(E.cpu),r=Math.random();
+    if((s>.78&&r<.35)||(s<.4&&r<.05)){E.pend={by:'cpu',val:nx};msg('CPU: '+NOMES[nx]+'!!! 😈');Yauri.beep(250,.25,'square');desenha();return}}
+  const mao=E.cpu.map((c,i)=>({c,i,p:poder(c,E.man)})).sort((a,b)=>a.p-b.p);let esc_;
+  if(E.jm){const mp=poder(E.jm,E.man);esc_=mao.find(x=>x.p>mp)||mao.find(x=>x.p===mp&&E.cpu.length>1&&false)||mao[0]}
+  else{esc_=(E.tricks.length===0&&mao.length===3)?mao[1]:mao[mao.length-1]}
+  E.jc=E.cpu.splice(esc_.i,1)[0];Yauri.beep(420,.05);
+  if(E.jm)resolveVaza();else{E.turn='me';desenha();msg('Sua vez!')}
+}
+function resolveVaza(){
+  desenha();E.lock=true;
+  setTimeout(()=>{
+    const pm=poder(E.jm,E.man),pc=poder(E.jc,E.man);const w=pm>pc?'me':pc>pm?'cpu':'tie';
+    E.tricks.push(w);E.jm=null;E.jc=null;
+    const d=decide();
+    if(d){const fim=d==='nenhum';fimMao(fim?'tie':d,E.valor,w==='me'?'Você levou a vaza!':w==='cpu'?'CPU levou a vaza':'Empatou')}
+    else{E.turn=w==='tie'?E.ini:w;E.ini=E.turn;E.lock=false;desenha();msg(w==='me'?'Você levou! Sua vez':w==='cpu'?'CPU levou a vaza':'Empate! Joga quem começou');if(E.turn==='cpu')setTimeout(vezCpu,800)}
+  },900);
+}
+function decide(){
+  const t=E.tricks,[a,b,c]=t;
+  if(t.length>=2){if(a!=='tie'&&b===a)return a;if(a==='tie'&&b!=='tie')return b;if(a!=='tie'&&b==='tie')return a}
+  if(t.length===3){if(c!=='tie')return c;return a!=='tie'?a:E.maoDe}
+  return null;
+}
+function fimMao(w,v,texto){
+  E.lock=true;E.pend=null;
+  if(w==='me')P.eu+=v;else if(w==='cpu')P.cpu+=v;
+  msg(texto+' — '+(w==='me'?'+'+v+' pra você':w==='cpu'?'+'+v+' pra CPU':'ninguém pontua'));desenha();
+  if(P.eu>=12||P.cpu>=12){E.fim=true;setTimeout(fimJogo,900);return}
+  setTimeout(novaMao,1800);
+}
+function fimJogo(){
+  const ganhou=P.eu>=12;
+  if(ganhou){let n=+(localStorage.getItem('truco_vit')||0)+1;localStorage.setItem('truco_vit',n);Yauri.evento('truco_vitoria');Yauri.ganhar(40,40,'Truco');Yauri.recorde('truco','🃏 Vitórias no Truco',n);msg('🏆 VOCÊ GANHOU O JOGO! +40 🪙')}
+  else{Yauri.ganhar(8,8,'Truco');msg('💀 CPU ganhou... +8 🪙 de consolo')}
+  $('bt').innerHTML='<button class="g" id="nj">🔄 Jogar de novo</button>';$('nj').onclick=novoJogo;
+}
+window.__truco={get E(){return E},get P(){return P},novoJogo,jogaMinha,poder};
+novoJogo();
+</script></body></html>

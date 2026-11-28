@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Geografia</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d1b2a;color:#fff;font-family:system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;user-select:none}
+a.v{position:fixed;top:8px;left:10px;color:#9ab;text-decoration:none;font-weight:700;z-index:5}
+h1{margin:34px 0 4px}
+.sub{color:#9ab;font-size:13px;margin-bottom:8px}
+#menu{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:760px;padding:0 10px}
+.regs,.modos{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.regs button{background:#1b2a3a;color:#fff;border:2px solid #345;border-radius:20px;padding:7px 14px;font-weight:700;cursor:pointer}
+.regs button.on{background:#1565c0;border-color:#90caf9}
+.modo{background:#16283a;border:2px solid #2d4a66;border-radius:14px;padding:14px;width:220px;cursor:pointer;text-align:center}
+.modo:hover{border-color:#ffd54f;transform:translateY(-3px)}.modo b{font-size:18px}.modo div{font-size:12px;color:#9ab;margin-top:4px}
+label.ck{font-size:14px;color:#cde;cursor:pointer}
+#jogo{display:none;flex-direction:column;align-items:center;width:100%;max-width:1000px;padding:0 8px}
+#barra{display:flex;gap:16px;align-items:center;font-weight:800;margin:6px;flex-wrap:wrap;justify-content:center}
+#barra span{background:#16283a;padding:4px 12px;border-radius:10px}
+#perg{font-size:24px;font-weight:800;text-align:center;min-height:34px;margin:4px}
+#flag{max-width:300px;width:60vw;border:3px solid #fff3;border-radius:6px;display:none;box-shadow:0 4px 14px #000a}
+#ops{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px;width:min(600px,96vw)}
+#ops button{background:#16283a;border:2px solid #2d4a66;color:#fff;font-size:17px;font-weight:700;border-radius:10px;padding:12px;cursor:pointer}
+#ops button:hover:not(:disabled){border-color:#ffd54f}
+#ops button.ok{background:#2e7d32;border-color:#81c784}#ops button.no{background:#c62828;border-color:#ef9a9a}#ops button:disabled{opacity:.35}
+#ops.bands{grid-template-columns:1fr 1fr}#ops.bands button{padding:6px}#ops.bands img{width:100%;border-radius:4px;pointer-events:none}
+#dig{display:none;gap:6px;margin:8px}
+#dig input,#ent{background:#16283a;border:2px solid #2d4a66;color:#fff;font-size:20px;padding:10px 14px;border-radius:10px;width:min(360px,70vw);outline:none}
+.bt{background:#1565c0;border:0;color:#fff;font-weight:800;font-size:15px;padding:10px 16px;border-radius:10px;cursor:pointer}.bt.g{background:#455a64}.bt.y{background:#b8860b}
+#msg{min-height:26px;font-weight:800;text-align:center;font-size:17px}
+#mapaWrap{display:none;position:relative;width:min(980px,98vw);background:#0a2a43;border-radius:12px;border:2px solid #234}
+#mapa{width:100%;height:auto;aspect-ratio:2/1;display:block;cursor:grab;touch-action:none}
+#mapa path{fill:#3d5a73;stroke:#0a2a43;stroke-width:.8px;vector-effect:non-scaling-stroke}
+#mapa path.k-AF{fill:#8a6d3b}#mapa path.k-AS{fill:#7b4b94}#mapa path.k-EU{fill:#3f6fb0}#mapa path.k-NA{fill:#3e8e5e}#mapa path.k-SA{fill:#b8573d}#mapa path.k-OC{fill:#2f9aa5}
+#mapa.click path:hover,#mapa.click circle:hover{filter:brightness(1.5);cursor:pointer}
+#mapa path.ach,#mapa circle.ach{fill:#2ecc71!important}#mapa path.err,#mapa circle.err{fill:#e53935!important}#mapa path.dica,#mapa circle.dica{fill:#ffd54f!important}#mapa path.perd,#mapa circle.perd{fill:#ff7043!important}
+#mapa circle{fill:#9ab;stroke:#fff;stroke-width:.8px;vector-effect:non-scaling-stroke}
+.zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px}.zoom button{width:32px;height:32px;border:0;border-radius:6px;background:#000a;color:#fff;font-size:18px;font-weight:800;cursor:pointer}
+#achados{max-width:900px;display:flex;flex-wrap:wrap;gap:4px;margin:8px;justify-content:center}
+#achados span{background:#1d3a2a;border:1px solid #2e7d32;border-radius:12px;padding:2px 9px;font-size:12px}
+#achados span.p{background:#3a1d1d;border-color:#c62828}
+#fimBox{display:none;text-align:center;margin:12px;background:#16283a;border-radius:14px;padding:16px 26px;border:2px solid #ffd54f}
+.nm{position:absolute;pointer-events:none;background:#000b;padding:2px 8px;border-radius:6px;font-size:13px;display:none}
+</style></head><body>
+<a class="v" href="index.html">← Menu</a>
+<h1>🌍 Geografia</h1>
+<div class="sub">bandeiras · mapas · capitais — tudo offline</div>
+<div id="menu">
+ <div class="regs" id="regs"></div>
+ <label class="ck"><input type="checkbox" id="ckd"> ⌨️ Responder digitando (bandeiras e capitais)</label>
+ <div class="modos">
+  <div class="modo" data-m="flag"><b>🏳️ Que bandeira é essa?</b><div>Veja a bandeira e acerte o país</div></div>
+  <div class="modo" data-m="rev"><b>🏁 Ache a bandeira</b><div>Veja o nome e escolha a bandeira certa</div></div>
+  <div class="modo" data-m="mapa"><b>🗺️ Clique no país</b><div>Ache o país no mapa (zoom e arrastar)</div></div>
+  <div class="modo" data-m="listar"><b>⌨️ Liste todos</b><div>Digite todos os países da região (estilo JetPunk)</div></div>
+  <div class="modo" data-m="cap"><b>🏙️ Capitais</b><div>Qual a capital desse país?</div></div>
+ </div>
+ <div class="sub" id="recs"></div>
+</div>
+<div id="jogo">
+ <div id="barra"></div>
+ <div id="perg"></div>
+ <img id="flag" alt="">
+ <div id="dig"><input id="resp" autocomplete="off" placeholder="digite a resposta..."><button class="bt" id="env">OK</button></div>
+ <div id="ops"></div>
+ <div id="msg"></div>
+ <div style="display:flex;gap:8px;margin:6px;flex-wrap:wrap;justify-content:center"><button class="bt y" id="bDica">💡 Dica</button><button class="bt g" id="bPula">⏭ Pular</button><button class="bt g" id="bSai">🏠 Sair</button></div>
+ <div id="mapaWrap"><svg id="mapa" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet"></svg><div class="zoom"><button id="zp">+</button><button id="zm">−</button><button id="zr">⌂</button></div><div class="nm" id="nm"></div></div>
+ <div id="ent-wrap" style="display:none;margin:8px;text-align:center"><input id="ent" autocomplete="off" placeholder="digite um país..."></div>
+ <div id="achados"></div>
+ <div id="fimBox"></div>
+</div>
+<script>window.YAURI_CHIP_POS='br'</script>
+<script src="dados/progresso.js"></script>
+<script src="shared.js"></script>
+<script src="geo/geo.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const GEO=window.GEO,PA=GEO.paises,PC={};PA.forEach(p=>PC[p.c]=p);
+const REG=[['W','🌍 Mundo'],['AF','África'],['AS','Ásia'],['EU','Europa'],['NA','América do Norte'],['SA','América do Sul'],['OC','Oceania']];
+const VB={W:[0,0,1000,500],EU:[467,38,148,107],AS:[555,79,342,205],AF:[447,133,194,228],NA:[50,30,350,201],SA:[282,207,144,214],OC:[758,243,219,154]};
+const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const emb=a=>a.slice().sort(()=>Math.random()-.5);
+let reg='W',G=null,vb=VB.W.slice();
+/* ---------- menu ---------- */
+function montaMenu(){
+  $('regs').innerHTML=REG.map(r=>`<button data-r="${r[0]}" class="${r[0]===reg?'on':''}">${r[1]}</button>`).join('');
+  $('regs').querySelectorAll('button').forEach(b=>b.onclick=()=>{reg=b.dataset.r;montaMenu()});
+  document.querySelectorAll('.modo').forEach(m=>m.onclick=()=>inicia(m.dataset.m));
+  const n=pool().length;$('recs').textContent=n+' países nessa região · '+PA.length+' no total · melhor pontuação aparece no 🏆 ranking do Yauri';
+}
+const pool=(mapa)=>PA.filter(p=>(reg==='W'||p.k===reg)&&(!mapa||GEO.mapa[p.c]));
+/* ---------- mapa ---------- */
+let mapaPronto=false;
+function montaMapa(){
+  if(mapaPronto)return;mapaPronto=true;const svg=$('mapa');let h='';
+  for(const c in GEO.mapa)h+=`<path id="p-${c}" data-c="${c}" class="k-${PC[c].k}" d="${GEO.mapa[c]}"/>`;
+  svg.innerHTML=h;
+  // marcadores para países minúsculos
+  svg.querySelectorAll('path').forEach(p=>{const b=p.getBBox();if(Math.max(b.width,b.height)<5){const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',b.x+b.width/2);c.setAttribute('cy',b.y+b.height/2);c.setAttribute('r',3.2);c.dataset.c=p.dataset.c;c.id='c-'+p.dataset.c;svg.appendChild(c)}});
+}
+function setVB(a){vb=a.slice();$('mapa').setAttribute('viewBox',vb.join(' '))}
+function limpaMapa(){document.querySelectorAll('#mapa .ach,#mapa .err,#mapa .dica,#mapa .perd').forEach(e=>e.classList.remove('ach','err','dica','perd'))}
+const marca=(c,cl)=>{['p-','c-'].forEach(x=>{const e=$(x+c);if(e)e.classList.add(cl)})};
+const desmarca=(c,cl)=>{['p-','c-'].forEach(x=>{const e=$(x+c);if(e)e.classList.remove(cl)})};
+// zoom / arrastar
+(function(){const svg=$('mapa');let drag=null,mov=0;
+  const pt=(e)=>{const r=svg.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+  svg.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,vb:vb.slice()};mov=0});
+  addEventListener('pointermove',e=>{if(!drag)return;const r=svg.getBoundingClientRect();const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>5)mov=1;if(!mov)return;
+    setVB([drag.vb[0]-dx*drag.vb[2]/r.width,drag.vb[1]-dy*drag.vb[3]/r.height,drag.vb[2],drag.vb[3]])});
+  addEventListener('pointerup',()=>{drag=null});
+  const zoom=(f,cx,cy)=>{const nw=Math.max(20,Math.min(1000,vb[2]*f)),nh=nw*vb[3]/vb[2];const ax=vb[0]+vb[2]*cx,ay=vb[1]+vb[3]*cy;setVB([ax-nw*cx,ay-nh*cy,nw,nh])};
+  svg.addEventListener('wheel',e=>{e.preventDefault();const[p,q]=pt(e);zoom(e.deltaY<0?.8:1.25,p,q)},{passive:false});
+  $('zp').onclick=()=>zoom(.7,.5,.5);$('zm').onclick=()=>zoom(1.4,.5,.5);$('zr').onclick=()=>setVB(VB[reg]);
+  svg.addEventListener('click',e=>{if(mov){mov=0;return}const t=e.target.dataset&&e.target.dataset.c;if(t&&G&&G.modo==='mapa')cliqueMapa(t)});
+  svg.addEventListener('mousemove',e=>{const t=e.target.dataset&&e.target.dataset.c;const nm=$('nm');if(G&&G.modo==='listar'&&G.fim&&t){nm.style.display='block';nm.textContent=PC[t].n;const r=$('mapaWrap').getBoundingClientRect();nm.style.left=(e.clientX-r.left+12)+'px';nm.style.top=(e.clientY-r.top+12)+'px'}else nm.style.display='none'});
+})();
+/* ---------- fluxo geral ---------- */
+const N=10;
+function inicia(m){
+  const dig=$('ckd').checked&&(m==='flag'||m==='cap');
+  $('menu').style.display='none';$('jogo').style.display='flex';$('fimBox').style.display='none';$('msg').textContent='';
+  G={modo:m,dig,i:0,pts:0,acertos:0,streak:0,melhor:0,dicas:3,fim:false,tent:0,t0:Date.now()};
+  ['flag','dig','ops','mapaWrap','ent-wrap','achados'].forEach(i=>$(i).style.display='none');
+  $('achados').innerHTML='';$('bDica').style.display=$('bPula').style.display='';
+  if(m==='mapa'||m==='listar'){montaMapa();limpaMapa();$('mapaWrap').style.display='block';setVB(VB[reg]);$('mapa').classList.toggle('click',m==='mapa')}
+  if(m==='listar')return iniciaListar();
+  G.fila=emb(pool(m==='mapa')).slice(0,N);proxima();
+}
+function barra(){
+  if(G.modo==='listar')return;
+  $('barra').innerHTML=`<span>Pergunta ${Math.min(G.i+1,N)}/${N}</span><span>✅ ${G.acertos}</span><span>🔥 ${G.streak}</span><span>⭐ ${G.pts}</span><span>💡 ${G.dicas}</span>`;
+}
+function proxima(){
+  if(G.i>=N)return fimQuiz();
+  G.q=G.fila[G.i];G.tent=0;G.res=false;G.usouDica=false;$('msg').textContent='';barra();
+  const m=G.modo,q=G.q;
+  if(m==='flag'){$('perg').textContent='Que país é esse?';mostraFlag(q.c);opcoesNomes(q,'n')}
+  else if(m==='cap'){$('perg').textContent='Qual a capital de '+q.n+'?';mostraFlag(q.c,true);opcoesNomes(q,'cap')}
+  else if(m==='rev'){$('perg').textContent='Qual é a bandeira de '+q.n+'?';opcoesBandeiras(q)}
+  else if(m==='mapa'){$('perg').textContent='Clique em: '+q.n;limpaMapa();setVB(VB[reg]);$('flag').style.display='none'}
+}
+function mostraFlag(c,peq){const f=$('flag');f.src='geo/flags/'+c+'.svg';f.style.display='block';f.style.maxWidth=peq?'180px':'300px'}
+function distr(q,campo,n){
+  const mesmo=PA.filter(p=>p.c!==q.c&&p.k===q.k&&p[campo]),res=[];
+  const base=emb(mesmo).concat(emb(PA.filter(p=>p.c!==q.c&&p.k!==q.k&&p[campo])));
+  for(const p of base){if(res.length>=n)break;if(!res.some(r=>norm(r[campo])===norm(p[campo]))&&norm(p[campo])!==norm(q[campo]))res.push(p)}
+  return res;
+}
+function opcoesNomes(q,campo){
+  if(G.dig){$('dig').style.display='flex';$('ops').style.display='none';const r=$('resp');r.value='';r.disabled=false;r.focus();return}
+  $('dig').style.display='none';const o=$('ops');o.className='';o.style.display='grid';
+  const L=emb([q,...distr(q,campo,3)]);o.innerHTML='';
+  L.forEach(p=>{const b=document.createElement('button');b.textContent=p[campo];b.dataset.c=p.c;b.onclick=()=>respondeOp(p.c===q.c,b);o.appendChild(b)});
+}
+function opcoesBandeiras(q){
+  $('dig').style.display='none';$('flag').style.display='none';const o=$('ops');o.className='bands';o.style.display='grid';
+  const L=emb([q,...distr(q,'n',3)]);o.innerHTML='';
+  L.forEach(p=>{const b=document.createElement('button');b.innerHTML=`<img src="geo/flags/${p.c}.svg">`;b.dataset.c=p.c;b.onclick=()=>respondeOp(p.c===q.c,b);o.appendChild(b)});
+}
+function respondeOp(ok,btn){
+  if(G.res)return;
+  if(ok){btn.classList.add('ok');acerta()}
+  else{btn.classList.add('no');btn.disabled=true;G.tent++;G.streak=0;
+    if(G.tent>=2||G.modo==='rev'&&false){G.res=true;[...$('ops').children].forEach(b=>{if(b.dataset.c===G.q.c)b.classList.add('ok');b.disabled=true});erra()}
+    else{$('msg').textContent='Errou! Tenta de novo (vale menos)';$('msg').style.color='#ef9a9a'}}
+}
+function respondeDig(){
+  if(G.res||G.modo==='listar')return;const v=norm($('resp').value);if(!v)return;
+  const q=G.q,nomes=G.modo==='flag'?[q.n,...q.alt]:[q.cap,...q.capAlt];
+  if(nomes.some(x=>norm(x)===v)){$('resp').disabled=true;acerta()}
+  else{G.tent++;G.streak=0;if(G.tent>=3){G.res=true;$('resp').disabled=true;erra()}else{$('msg').textContent='Não é isso... ('+(3-G.tent)+' tentativa(s))';$('msg').style.color='#ef9a9a';$('resp').select()}}
+}
+$('env').onclick=respondeDig;$('resp').addEventListener('keydown',e=>{if(e.key==='Enter')respondeDig()});
+function acerta(){
+  G.res=true;const base=G.tent===0?10:G.tent===1?6:3;G.streak++;G.melhor=Math.max(G.melhor,G.streak);G.acertos++;
+  const bonus=Math.min(5,G.streak-1),dp=G.usouDica?5:0,ganho=Math.max(1,base+bonus-dp);G.pts+=ganho;
+  $('msg').textContent='✅ Certo! +'+ganho+(G.streak>=3?'  🔥'+G.streak+' seguidas':'');$('msg').style.color='#81c784';Yauri.beep(800,.08,'sine');barra();
+  if(G.modo==='mapa'){marca(G.q.c,'ach')}
+  setTimeout(()=>{G.i++;proxima()},G.modo==='mapa'?1100:900);
+}
+function erra(){
+  const q=G.q;$('msg').textContent='❌ Era: '+(G.modo==='cap'?q.cap:q.n);$('msg').style.color='#ef9a9a';Yauri.beep(160,.2,'sawtooth');barra();
+  if(G.modo==='mapa'){marca(q.c,'perd');irPara(q.c)}
+  setTimeout(()=>{G.i++;proxima()},G.modo==='mapa'?1700:1500);
+}
+function irPara(c){const e=$('p-'+c);if(!e)return;const b=e.getBBox(),pad=Math.max(40,Math.max(b.width,b.height)*2.5);const w=Math.max(pad*2,b.width*2.4),h=w/2;setVB([b.x+b.width/2-w/2,b.y+b.height/2-h/2,w,h])}
+$('bPula').onclick=()=>{if(!G||G.res||G.fim||G.modo==='listar')return;G.res=true;G.streak=0;if($('resp'))$('resp').disabled=true;erra()};
+$('bSai').onclick=()=>{G=null;$('jogo').style.display='none';$('menu').style.display='flex';montaMenu()};
+$('bDica').onclick=()=>{
+  if(!G||G.fim)return;
+  if(G.modo==='listar')return dicaListar();
+  if(G.res||G.dicas<=0){$('msg').textContent='Sem dicas disponíveis';return}
+  G.dicas--;G.usouDica=true;barra();const q=G.q;
+  if(G.modo==='flag'||G.modo==='cap'||G.modo==='rev'){
+    if(G.dig){const alvo=G.modo==='cap'?q.cap:q.n;$('msg').textContent='💡 Continente: '+GEO.cont[q.k]+' · começa com "'+alvo[0]+'" · '+alvo.length+' letras';$('msg').style.color='#ffd54f'}
+    else{const err=[...$('ops').children].filter(b=>b.dataset.c!==q.c&&!b.disabled);err.slice(0,2).forEach(b=>b.disabled=true);$('msg').textContent='💡 Tirei duas erradas. Continente: '+GEO.cont[q.k];$('msg').style.color='#ffd54f'}
+  }else if(G.modo==='mapa'){$('msg').textContent='💡 Fica em: '+GEO.cont[q.k]+' · capital '+q.cap;$('msg').style.color='#ffd54f';
+    if(reg==='W')setVB(VB[q.k]||VB.W)}
+};
+function cliqueMapa(c){
+  if(G.res)return;const q=G.q;
+  if(c===q.c){marca(c,'ach');acerta()}
+  else{G.tent++;G.streak=0;marca(c,'err');setTimeout(()=>desmarca(c,'err'),700);Yauri.beep(200,.1,'square');
+    if(G.tent>=3){G.res=true;erra()}else{$('msg').textContent='Esse é: '+PC[c].n+' — não é o '+q.n+' ('+(3-G.tent)+' tentativa(s))';$('msg').style.color='#ef9a9a'}}
+}
+function fimQuiz(){
+  G.fim=true;['flag','dig','ops'].forEach(i=>$(i).style.display='none');$('bDica').style.display=$('bPula').style.display='none';$('perg').textContent='';
+  const perfeito=G.acertos===N,coins=G.acertos*3+(perfeito?15:0)+Math.floor(G.melhor/2),xp=G.acertos*2+(perfeito?10:0);
+  Yauri.ganhar(coins,xp,'Geografia');Yauri.recorde('geo_'+G.modo+reg,'🌍 Geografia — '+({flag:'Bandeiras',rev:'Ache a bandeira',mapa:'Mapa',cap:'Capitais'}[G.modo])+' ('+REG.find(r=>r[0]===reg)[1]+')',G.pts);
+  if(G.acertos>=8)Yauri.evento('geo_vitoria');if(perfeito)Yauri.evento('geo_perfeito');
+  const f=$('fimBox');f.style.display='block';
+  f.innerHTML=`<h2>${perfeito?'🏆 PERFEITO!':G.acertos>=7?'🎉 Mandou bem!':'📚 Dá pra melhorar'}</h2><p>${G.acertos}/${N} acertos · ⭐ ${G.pts} pontos · maior sequência ${G.melhor}</p><p style="color:#ffd54f;font-size:20px;font-weight:800">+${coins} 🪙</p><button class="bt" id="again">🔄 Jogar de novo</button> <button class="bt g" id="volta">🏠 Menu</button>`;
+  $('again').onclick=()=>inicia(G.modo);$('volta').onclick=()=>$('bSai').onclick();
+}
+/* ---------- listar todos ---------- */
+function iniciaListar(){
+  G.lista=pool();G.ach=new Set();G.cx=new Set(G.lista.map(p=>p.c));
+  const map={};G.lista.forEach(p=>[p.n,...p.alt].forEach(x=>{map[norm(x)]=p.c}));G.mapaNomes=map;
+  $('ent-wrap').style.display='block';$('achados').style.display='flex';$('bPula').style.display='none';$('perg').textContent='Digite todos os países: '+REG.find(r=>r[0]===reg)[1];
+  const e=$('ent');e.value='';e.disabled=false;e.focus();G.t0=Date.now();clearInterval(G.tm);G.tm=setInterval(barraL,500);barraL();
+  $('flag').style.display='none';
+  const sem=G.lista.filter(p=>!GEO.mapa[p.c]);$('msg').textContent=sem.length?'(sem desenho no mapa: '+sem.map(p=>p.n).join(', ')+')':'';$('msg').style.color='#9ab';
+  const b=document.createElement('button');b.className='bt g';b.id='desiste';b.textContent='🏳 Desistir';b.onclick=()=>fimListar(false);if($('desiste'))$('desiste').remove();$('ent-wrap').appendChild(b);b.style.marginLeft='8px';
+}
+function barraL(){if(!G||G.modo!=='listar')return;const s=Math.floor((Date.now()-G.t0)/1000);$('barra').innerHTML=`<span>✅ ${G.ach.size}/${G.lista.length}</span><span>⏱ ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}</span><span>💡 ${G.dicas}</span>`}
+$('ent').addEventListener('input',()=>{
+  if(!G||G.modo!=='listar'||G.fim)return;const v=norm($('ent').value);if(!v)return;const c=G.mapaNomes[v];
+  if(c&&!G.ach.has(c)){G.ach.add(c);$('ent').value='';marca(c,'ach');Yauri.beep(850,.05,'sine');
+    const s=document.createElement('span');s.textContent=PC[c].n;$('achados').prepend(s);$('msg').textContent='✅ '+PC[c].n;$('msg').style.color='#81c784';barraL();
+    if(G.ach.size===G.lista.length)fimListar(true)}
+});
+function dicaListar(){
+  if(G.dicas<=0){$('msg').textContent='Sem dicas';return}
+  const falta=G.lista.filter(p=>!G.ach.has(p.c));if(!falta.length)return;G.dicas--;const p=rnd(falta);
+  $('msg').innerHTML=`💡 Um país da lista: ${GEO.cont[p.k]} · capital ${p.cap} · ${p.n.length} letras, começa com "${p.n[0]}" <img src="geo/flags/${p.c}.svg" style="height:22px;vertical-align:middle;border-radius:3px">`;$('msg').style.color='#ffd54f';
+  marca(p.c,'dica');setTimeout(()=>desmarca(p.c,'dica'),2500);barraL();
+}
+function fimListar(tudo){
+  if(G.fim)return;G.fim=true;clearInterval(G.tm);$('ent').disabled=true;const s=Math.floor((Date.now()-G.t0)/1000);
+  G.lista.forEach(p=>{if(!G.ach.has(p.c)){marca(p.c,'perd');const sp=document.createElement('span');sp.className='p';sp.textContent=p.n;$('achados').appendChild(sp)}});
+  const n=G.ach.size,tot=G.lista.length,coins=Math.floor(n/2)+(tudo?30+Math.max(0,Math.floor((tot*5-s)/10)):0);
+  Yauri.ganhar(coins,Math.floor(n/3)+(tudo?15:0),'Geografia');
+  if(tudo){Yauri.evento('geo_vitoria');Yauri.evento('geo_listar_tudo');Yauri.recorde('geo_listar'+reg,'⌨️ Listar '+REG.find(r=>r[0]===reg)[1]+' (segundos)',s,true)}
+  Yauri.recorde('geo_listar_n'+reg,'⌨️ Países listados — '+REG.find(r=>r[0]===reg)[1],n);
+  $('bDica').style.display='none';
+  const f=$('fimBox');f.style.display='block';f.innerHTML=`<h2>${tudo?'🏆 TODOS!':'🏳 Você listou '+n+'/'+tot}</h2><p>Tempo: ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}${tudo?'':' · os que faltaram estão em vermelho (passe o mouse no mapa)'}</p><p style="color:#ffd54f;font-size:20px;font-weight:800">+${coins} 🪙</p><button class="bt" id="again">🔄 De novo</button> <button class="bt g" id="volta">🏠 Menu</button>`;
+  $('again').onclick=()=>inicia('listar');$('volta').onclick=()=>$('bSai').onclick();
+}
+window.__geo={get G(){return G},inicia,setReg:r=>{reg=r},get PA(){return PA},norm};
+montaMenu();
+</script></body></html>

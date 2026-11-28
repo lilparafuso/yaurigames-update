@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Cidade Yauri</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c1620;color:#fff;font-family:system-ui,sans-serif;overflow:hidden;user-select:none}
+a.v{color:#9ab;text-decoration:none;font-weight:700}
+#top{display:flex;gap:14px;align-items:center;padding:8px 14px;background:#0a1118;flex-wrap:wrap;border-bottom:1px solid #223}
+.st{font-weight:800;font-size:15px}.st small{display:block;font-weight:500;color:#8aa;font-size:11px}
+#nome{font-size:17px;font-weight:900;color:#ffd700}
+#wrap{display:flex;height:calc(100vh - 54px)}
+#cvw{flex:1;position:relative;min-width:0}
+canvas{display:block;width:100%;height:100%}
+#side{width:250px;background:#0e1823;padding:8px;overflow-y:auto;border-left:1px solid #223}
+.b{display:flex;align-items:center;gap:8px;background:#162434;border:2px solid transparent;border-radius:9px;padding:6px 8px;margin:4px 0;cursor:pointer;font-size:13px}
+.b:hover{border-color:#4c7aa8}.b.on{border-color:#ffd700;background:#223a52}.b.lock{opacity:.35;cursor:default}
+.b .e{font-size:24px}.b .t{flex:1}.b small{color:#9ab;display:block}
+.b .p{font-weight:800;color:#ffd700}
+#info{background:#162434;border-radius:9px;padding:8px;margin:6px 0;font-size:12px;min-height:84px;line-height:1.5}
+#dica{position:absolute;left:10px;top:8px;background:#ffd700;color:#1a1200;font-weight:800;padding:6px 12px;border-radius:8px;font-size:13px;max-width:60%;display:none}
+#news{position:absolute;left:10px;bottom:8px;background:#000a;padding:6px 12px;border-radius:8px;font-size:13px;max-width:70%}
+.ouro{position:absolute;font-size:36px;cursor:pointer;animation:pulo 1s infinite alternate;z-index:5;filter:drop-shadow(0 0 8px gold)}
+@keyframes pulo{to{transform:translateY(-10px) scale(1.1)}}
+button.mini{background:#223a52;color:#fff;border:1px solid #4c7aa8;border-radius:7px;padding:5px 10px;font-weight:700;cursor:pointer;font-size:12px}
+#y-toast{top:60px!important}
+</style></head><body>
+<div id="top">
+  <a class="v" href="index.html">← Menu</a>
+  <span id="nome">Vila</span>
+  <span class="st" id="dinheiro">💰 0<small>+0/s</small></span>
+  <span class="st" id="pop">👥 0<small>de 0 moradias</small></span>
+  <span class="st" id="en">⚡ 0/0<small>energia</small></span>
+  <span class="st" id="fe">😊 0%<small>felicidade</small></span>
+  <span class="st" id="em">💼 0<small>empregos</small></span>
+  <button class="mini" id="vel">⏩ x1</button><button class="mini" id="rs">Reiniciar</button>
+</div>
+<div id="wrap">
+  <div id="cvw"><canvas id="cv"></canvas><div id="dica"></div><div id="news"></div></div>
+  <div id="side"><div id="pal"></div><div id="info">Escolha um prédio e clique num terreno livre. Terrenos escuros custam dinheiro para comprar.</div></div>
+</div>
+<script>window.YAURI_CHIP_POS='bc'</script>
+<script src="dados/progresso.js"></script>
+<script src="shared.js"></script>
+<script>
+const N=10,TW=84,TH=42,SAVE='cidade_yauri_v2';
+// cap=moradia, jobs=empregos, inc=renda/s, pw=energia (+gera / -consome), pol=poluição, hap=felicidade, h=altura visual
+const B={
+ casa:{n:'Casa',e:'🏠',cost:50,cap:4,base:.6,pw:-1,pol:0,hap:0,h:14,cor:'#e07a5f',req:0,d:'4 moradores. Consome 1 de energia.'},
+ loja:{n:'Loja',e:'🏪',cost:90,jobs:3,inc:5,pw:-1,h:16,cor:'#f2cc8f',req:0,d:'3 empregos, +5/s se tiver trabalhadores.'},
+ fazenda:{n:'Fazenda',e:'🌾',cost:130,jobs:4,inc:6,pw:0,pol:0,h:6,cor:'#81b29a',req:0,d:'4 empregos, +6/s. Sem energia.'},
+ usina:{n:'Usina a carvão',e:'⚡',cost:150,pw:12,pol:3,jobs:2,h:20,cor:'#6b705c',req:0,d:'+12 energia, mas polui.'},
+ parque:{n:'Parque',e:'🌳',cost:100,hap:6,pol:-2,h:4,cor:'#52b788',req:0,d:'+6 felicidade, limpa poluição.'},
+ predio:{n:'Prédio',e:'🏢',cost:700,cap:20,base:3,pw:-4,h:44,cor:'#8d99ae',req:1,d:'20 moradores. Consome 4 de energia.'},
+ fabrica:{n:'Fábrica',e:'🏭',cost:500,jobs:10,inc:22,pw:-3,pol:4,h:26,cor:'#7f5539',req:1,d:'10 empregos, +22/s, polui bastante.'},
+ solar:{n:'Painel solar',e:'☀️',cost:400,pw:7,h:6,cor:'#ffd166',req:1,d:'+7 energia limpa.'},
+ escola:{n:'Escola',e:'🏫',cost:900,hap:5,jobs:5,bonus:.08,h:22,cor:'#4cc9f0',req:2,d:'+8% de renda total, +5 felicidade.'},
+ hospital:{n:'Hospital',e:'🏥',cost:1200,hap:9,jobs:8,pw:-3,h:30,cor:'#f8f9fa',req:2,d:'+9 felicidade, 8 empregos.'},
+ shopping:{n:'Shopping',e:'🛍️',cost:3500,jobs:25,inc:70,pw:-8,h:34,cor:'#f72585',req:3,d:'25 empregos, +70/s.'},
+ reator:{n:'Usina nuclear',e:'☢️',cost:6000,pw:80,pol:2,jobs:10,h:34,cor:'#adb5bd',req:3,d:'+80 energia. Cara, mas potente.'},
+ ifsp:{n:'IFSP Catanduva',e:'🎓',cost:15000,hap:12,jobs:30,bonus:.25,h:40,cor:'#2d6a4f',req:4,uni:1,d:'MARCO: +25% renda, +12 felicidade. Só 1!'},
+ estadio:{n:'Estádio Yauri',e:'🏟️',cost:40000,hap:20,jobs:60,inc:400,pw:-15,h:36,cor:'#ffd700',req:4,uni:1,d:'MARCO: +400/s, +20 felicidade. Só 1!'},
+};
+const NIVEIS=[['Vila',0],['Cidadezinha',40],['Cidade',200],['Metrópole',800],['Megalópole',3000]];
+const ORDEM=Object.keys(B);
+let S,ferr='casa',vel=1,hover=null,ox,oy,W,H,t0=Date.now(),calc={};
+function novo(){const g=Array.from({length:N},()=>Array(N).fill(null)),own=Array.from({length:N},(_,i)=>Array.from({length:N},(_,j)=>i>=3&&i<=6&&j>=3&&j<=6));
+  g[4][4]={t:'casa',l:1};g[4][5]={t:'casa',l:1};g[5][5]={t:'usina',l:1};g[5][4]={t:'loja',l:1};
+  return{dinheiro:250,grid:g,own,pop:4,tempo:Date.now(),total:0,nivel:0,conq:{},ciclo:0}}
+function carrega(){try{const s=JSON.parse(localStorage.getItem(SAVE));if(s&&s.grid)return s}catch(e){}return novo()}
+function salva(){S.tempo=Date.now();try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
+const mult=l=>1+.6*(l-1);
+function recalcula(){
+  let base=0,cap=0,jobs=0,inc=0,sup=0,dem=0,pol=0,hap=0,bonus=0,parques=0,n=0;
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++){const c=S.grid[i][j];if(!c)continue;const b=B[c.t],m=mult(c.l);n++;
+    cap+=(b.cap||0)*m;base+=(b.base||0)*m;jobs+=(b.jobs||0)*m;inc+=(b.inc||0)*m;if(b.pw>0)sup+=b.pw*m;else dem+=-(b.pw||0);
+    pol+=(b.pol||0)*Math.max(1,c.l*.7)*(b.pol>0?1:1);hap+=(b.hap||0)*m;bonus+=(b.bonus||0)*m;
+    // adjacência: fábrica/usina ao lado de casas atrapalha; parque ao lado de casa ajuda
+    for(const[a,d]of[[1,0],[-1,0],[0,1],[0,-1]]){const x=i+a,y=j+d;if(x<0||y<0||x>=N||y>=N)continue;const v=S.grid[x][y];if(!v)continue;
+      if((c.t==='casa'||c.t==='predio')&&B[v.t].pol>0)hap-=2;if((c.t==='casa'||c.t==='predio')&&v.t==='parque')hap+=2}}
+  const happy=Math.max(0,Math.min(100,55+hap-Math.max(0,pol)*1.2));
+  const pf=dem>0?Math.min(1,sup/dem):1;
+  const emp=jobs>0?Math.min(1,S.pop/jobs):0;
+  const pfe=.25+.75*pf; // apagão derruba a produção, mas nunca zera tudo
+  const imposto=S.pop*.6*(happy/100)*(.5+.5*pf);
+  const renda=(base+inc*emp*pfe+imposto)*(1+bonus);
+  calc={base,cap,jobs,inc,sup,dem,pol,happy,pf,emp,renda,bonus,n};
+}
+function nivelCid(){let l=0;NIVEIS.forEach((x,i)=>{if(S.pop>=x[1])l=i});return l}
+function passo(dt){
+  recalcula();
+  const alvo=calc.cap*(calc.happy>=30?1:0);
+  if(S.pop<alvo)S.pop=Math.min(alvo,S.pop+dt*(.4+calc.happy/100*1.2+S.pop*.02));
+  else if(S.pop>alvo)S.pop=Math.max(alvo,S.pop-dt*(1+(S.pop-alvo)*.05));
+  const g=calc.renda*dt;S.dinheiro+=g;S.total+=g;
+  const nv=nivelCid();if(nv>S.nivel){S.nivel=nv;Yauri.toast('🏙️ Sua cidade virou: '+NIVEIS[nv][0]+'!');if(Yauri.ganhar)Yauri.ganhar(15*nv,20*nv,'cidade '+NIVEIS[nv][0]);Yauri.chuva('Guilherme Yauri 🏙️',2);paleta()}
+  if(S.grid.flat().some(c=>c&&c.t==='ifsp'))Yauri.conquista('cid_ifsp','Construiu o IFSP Catanduva!',80);
+  if(S.grid.flat().some(c=>c&&c.t==='estadio'))Yauri.conquista('cid_estadio','Estádio Yauri inaugurado!',150);
+}
+/* ---------- Isométrico ---------- */
+const cv=document.getElementById('cv'),g=cv.getContext('2d');
+function resize(){const r=cv.parentElement.getBoundingClientRect();cv.width=W=r.width;cv.height=H=r.height;ox=W/2;oy=Math.max(70,H/2-N*TH/2-20)}
+addEventListener('resize',resize);
+const tela=(i,j)=>[ox+(i-j)*TW/2,oy+(i+j)*TH/2];
+function quem(px,py){const x2=px-ox,y2=py-oy-TH/2;const fi=(y2/(TH/2)+x2/(TW/2))/2,fj=(y2/(TH/2)-x2/(TW/2))/2;const i=Math.round(fi),j=Math.round(fj);return(i>=0&&j>=0&&i<N&&j<N)?[i,j]:null}
+function losango(x,y,cor,borda){g.fillStyle=cor;g.beginPath();g.moveTo(x,y);g.lineTo(x+TW/2,y+TH/2);g.lineTo(x,y+TH);g.lineTo(x-TW/2,y+TH/2);g.closePath();g.fill();if(borda){g.strokeStyle=borda;g.lineWidth=1.5;g.stroke()}}
+function sombra(c,f){const n=parseInt(c.slice(1),16);let r=n>>16,gg=(n>>8)&255,b=n&255;r=Math.floor(r*f);gg=Math.floor(gg*f);b=Math.floor(b*f);return'rgb('+r+','+gg+','+b+')'}
+function caixa(x,y,h,cor){
+  g.fillStyle=sombra(cor,.7);g.beginPath();g.moveTo(x-TW/2*.8,y+TH/2);g.lineTo(x,y+TH*.9);g.lineTo(x,y+TH*.9-h);g.lineTo(x-TW/2*.8,y+TH/2-h);g.closePath();g.fill();
+  g.fillStyle=sombra(cor,.5);g.beginPath();g.moveTo(x+TW/2*.8,y+TH/2);g.lineTo(x,y+TH*.9);g.lineTo(x,y+TH*.9-h);g.lineTo(x+TW/2*.8,y+TH/2-h);g.closePath();g.fill();
+  g.fillStyle=cor;g.beginPath();g.moveTo(x,y+TH*.1-h+TH*.0);g.lineTo(x+TW/2*.8,y+TH/2-h);g.lineTo(x,y+TH*.9-h);g.lineTo(x-TW/2*.8,y+TH/2-h);g.closePath();g.fill()}
+const hsh=(i,j,k)=>{const x=Math.sin(i*127.1+j*311.7+k*74.7)*43758.5453;return x-Math.floor(x)};
+function arvore(x,y,t){const r=6+hsh(x|0,y|0,3)*3;g.fillStyle='#00000028';g.beginPath();g.ellipse(x,y+2,r*1.1,r*.5,0,0,7);g.fill();g.fillStyle='#6b4423';g.fillRect(x-1.5,y-6,3,8);g.fillStyle=t?'#2f8a4f':'#256f3f';g.beginPath();g.arc(x,y-11,r,0,7);g.fill();g.fillStyle=t?'#47b36b':'#38a05b';g.beginPath();g.arc(x-2,y-13,r*.6,0,7);g.fill()}
+function janelas(x,y,h,noite,l){
+  const sl=TH/TW,rows=Math.max(1,Math.floor((h-4)/9)),cols=l>=1?3:2;const lit=noite>.25;
+  for(let lado=0;lado<2;lado++)for(let c=0;c<cols;c++)for(let r=0;r<rows;r++){
+    const f1=(c+.2)/cols,f2=(c+.75)/cols,r0=4+r*9;
+    const xa=lado?x+TW*.4*f1:x-TW*.4*(1-f1),xb=lado?x+TW*.4*f2:x-TW*.4*(1-f2);
+    const yb=xx=>lado?(y+TH*.9-(xx-x)*sl):(y+TH/2+(xx-(x-TW*.4))*sl);
+    const acesa=lit&&hsh(x|0,r+c*7,lado)>.35;
+    g.fillStyle=acesa?'#ffe38a':(lado?'#5a7690':'#7da3c4');
+    g.beginPath();g.moveTo(xa,yb(xa)-r0);g.lineTo(xb,yb(xb)-r0);g.lineTo(xb,yb(xb)-r0-4.5);g.lineTo(xa,yb(xa)-r0-4.5);g.closePath();g.fill()}
+}
+function telhado(x,y,h){
+  const L=x-TW*.4,R=x+TW*.4,cy=y+TH/2-h,P=[x,cy-12];
+  const tri=(c,p,q)=>{g.fillStyle=c;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.lineTo(P[0],P[1]);g.closePath();g.fill()};
+  tri('#c9594a',[L,cy],[x,y+TH*.1-h]);tri('#a34336',[R,cy],[x,y+TH*.1-h]);tri('#b5483a',[L,cy],[x,y+TH*.9-h]);tri('#8f3a2f',[R,cy],[x,y+TH*.9-h]);
+}
+function fumaca(x,y,t){for(let k=0;k<4;k++){const f=((t/1800)+k/4)%1;g.fillStyle='rgba(200,200,200,'+(.5*(1-f))+')';g.beginPath();g.arc(x+f*10+Math.sin(f*6+k)*2,y-f*34,3+f*7,0,7);g.fill()}}
+function predioTipo(x,y,c,b,noite,t){
+  const h=b.h+(c.l-1)*7;
+  if(c.t==='parque'){g.fillStyle='#4aa86b';losango(x,y,'#4aa86b');arvore(x-14,y+TH/2+2,1);arvore(x+14,y+TH/2+4,0);arvore(x,y+TH*.35,1);arvore(x+2,y+TH*.75,0);return h}
+  if(c.t==='fazenda'){for(let k=0;k<4;k++){g.fillStyle=k%2?'#d9b44a':'#c9a23c';g.beginPath();const yy=y+TH*.2+k*TH*.17;g.moveTo(x-TW*.3+k*3,yy+TH*.1);g.lineTo(x,yy-TH*.1+TH*.1);g.lineTo(x+TW*.3-k*3,yy+TH*.1);g.lineTo(x,yy+TH*.3);g.closePath();g.fill()}return h}
+  if(c.t==='solar'){for(let k=0;k<2;k++){g.fillStyle='#1d3f72';g.beginPath();const xx=x+(k?8:-16);g.moveTo(xx-10,y+TH/2);g.lineTo(xx+10,y+TH/2-8);g.lineTo(xx+10,y+TH/2-20);g.lineTo(xx-10,y+TH/2-12);g.closePath();g.fill();g.strokeStyle='#7fb2ff';g.lineWidth=1;g.stroke()}return h}
+  caixa(x,y-2,h,b.cor);
+  if(['casa','predio','loja','shopping','hospital','escola','ifsp','estadio'].includes(c.t))janelas(x,y-2,h,noite,c.l);
+  const topo=y+TH/2-2-h;
+  if(c.t==='casa'){telhado(x,y-2,h)}
+  else if(c.t==='fabrica'){g.fillStyle='#4a3626';g.fillRect(x-20,topo-20,9,24);g.fillStyle='#a33';g.fillRect(x-20,topo-20,9,4);fumaca(x-15,topo-20,t)}
+  else if(c.t==='usina'){g.fillStyle='#3d4439';g.fillRect(x+6,topo-24,10,28);fumaca(x+11,topo-24,t);g.fillStyle='#e9c46a';g.fillRect(x+6,topo-24,10,3)}
+  else if(c.t==='reator'){g.fillStyle='#ced4da';g.beginPath();g.moveTo(x-14,topo+4);g.lineTo(x-9,topo-22);g.lineTo(x+9,topo-22);g.lineTo(x+14,topo+4);g.closePath();g.fill();g.fillStyle='#e8590c';g.beginPath();g.ellipse(x,topo-22,9,3.5,0,0,7);g.fill();fumaca(x,topo-22,t)}
+  else if(c.t==='predio'){g.fillStyle='#444';g.fillRect(x-1,topo-14,2,16);g.fillStyle='#f33';if(Math.floor(t/500)%2)g.fillRect(x-2,topo-16,4,4)}
+  else if(c.t==='hospital'){g.fillStyle='#e63946';g.fillRect(x-7,topo-3,14,4);g.fillRect(x-2,topo-8,4,14)}
+  else if(c.t==='escola'){g.fillStyle='#ffd166';g.fillRect(x-1,topo-14,2,14);g.fillStyle='#e63946';g.fillRect(x+1,topo-14,8,5)}
+  else{g.font=(18+c.l)+'px serif';g.textAlign='center';g.textBaseline='middle';g.fillText(b.e,x,topo-6);g.textBaseline='alphabetic'}
+  return h;
+}
+function desenha(){
+  const tt=Date.now(),hora=(tt-t0)/1000%120/120;const noite=Math.max(0,Math.sin((hora-.5)*6.283))*.55;
+  const grad=g.createLinearGradient(0,0,0,H);grad.addColorStop(0,noite>.2?'#0b1630':'#2b6cb0');grad.addColorStop(1,noite>.2?'#050b16':'#7fc8e8');g.fillStyle=grad;g.fillRect(0,0,W,H);
+  // ilha (base 3D)
+  const L=[ox-N*TW/2,oy+N*TH/2],R=[ox+N*TW/2,oy+N*TH/2],Bm=[ox,oy+N*TH],D=22;
+  
+  g.fillStyle='#6b4a30';g.beginPath();g.moveTo(L[0],L[1]);g.lineTo(Bm[0],Bm[1]);g.lineTo(Bm[0],Bm[1]+D);g.lineTo(L[0],L[1]+D);g.closePath();g.fill();
+  g.fillStyle='#4e351f';g.beginPath();g.moveTo(R[0],R[1]);g.lineTo(Bm[0],Bm[1]);g.lineTo(Bm[0],Bm[1]+D);g.lineTo(R[0],R[1]+D);g.closePath();g.fill();
+  for(let s=0;s<=2*(N-1);s++)for(let i=0;i<N;i++){const j=s-i;if(j<0||j>=N)continue;
+    const[x,y]=tela(i,j),c=S.grid[i][j],dono=S.own[i][j];
+    const sel=hover&&hover[0]===i&&hover[1]===j;
+    const v=hsh(i,j,1);
+    const cor=dono?(c&&(c.t==='casa'||c.t==='predio')?'#7a8b6a':(((i+j)%2)?'#4c9a5b':'#53a362')):'#2c3a45';
+    losango(x,y,cor,sel?'#ffd700':(dono?'#00000028':'#ffffff10'));
+    if(dono&&!c){ // árvores, flores e pedras aleatórias nos terrenos vazios
+      if(v<.28)arvore(x+(hsh(i,j,2)-.5)*18,y+TH*.55,hsh(i,j,4)>.5);
+      else if(v<.4){g.fillStyle=['#ff6b9d','#ffd93d','#fff'][Math.floor(hsh(i,j,5)*3)];g.beginPath();g.arc(x+(hsh(i,j,6)-.5)*24,y+TH*.5+(hsh(i,j,7)-.5)*8,2,0,7);g.fill()}
+    }
+    if(dono&&c&&c.t!=='parque'&&c.t!=='fazenda'&&c.t!=='solar'){g.fillStyle='rgba(0,0,0,.22)';g.beginPath();g.ellipse(x+6,y+TH/2+4,TW*.36,TH*.3,0,0,7);g.fill()}
+    if(!dono&&sel){g.fillStyle='#fff';g.font='bold 12px system-ui';g.textAlign='center';g.fillText('🔒 '+fmt(custoTerra()),x,y+TH/2+4)}
+    if(c){const b=B[c.t];const h=predioTipo(x,y,c,b,noite,tt);
+      if(c.l>1){g.fillStyle='#ffd700';g.font='bold 11px system-ui';g.textAlign='center';g.fillText('★'.repeat(c.l-1),x,y+TH*.98)}
+    }
+  }
+  if(noite>0){g.fillStyle='rgba(5,10,40,'+noite*.8+')';g.fillRect(0,0,W,H)}
+  g.font='14px serif';g.fillStyle='#fff';g.textAlign='left';g.fillText(hora<.5?'☀️ dia':'🌙 noite',W-70,22);
+}
+function fmt(n){if(n<1e3)return Math.floor(n)+'';const s=['','K','M','B','T'];let i=0;while(n>=1000&&i<4){n/=1000;i++}return(n<10?n.toFixed(2):n<100?n.toFixed(1):Math.floor(n))+s[i]}
+function custoTerra(){let o=0;S.own.forEach(l=>l.forEach(v=>{if(v)o++}));return Math.floor(40*Math.pow(1.13,o-16)*(o>16?1:.5)+20)}
+function custoUp(c){return Math.floor(B[c.t].cost*Math.pow(1.7,c.l))}
+function vizinhaDono(i,j){return[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>{const x=i+a,y=j+b;return x>=0&&y>=0&&x<N&&y<N&&S.own[x][y]})}
+/* ---------- Interação ---------- */
+cv.addEventListener('mousemove',e=>{const r=cv.getBoundingClientRect();hover=quem(e.clientX-r.left,e.clientY-r.top);info()});
+cv.addEventListener('mouseleave',()=>{hover=null});
+cv.addEventListener('click',e=>{
+  const r=cv.getBoundingClientRect(),q=quem(e.clientX-r.left,e.clientY-r.top);if(!q)return;const[i,j]=q,c=S.grid[i][j];
+  if(!S.own[i][j]){const k=custoTerra();if(!vizinhaDono(i,j))return Yauri.toast('Compre um terreno vizinho primeiro');if(S.dinheiro<k)return Yauri.toast('Falta dinheiro 💰');S.dinheiro-=k;S.own[i][j]=true;Yauri.beep(500,.08,'sine');return}
+  if(ferr==='dem'){if(c){S.dinheiro+=B[c.t].cost*.5*c.l;S.grid[i][j]=null;Yauri.beep(150,.12,'sawtooth')}return}
+  if(ferr==='up'){if(!c)return;const k=custoUp(c);if(c.l>=5)return Yauri.toast('Já está no nível máximo');if(S.dinheiro<k)return Yauri.toast('Upgrade custa 💰 '+fmt(k));S.dinheiro-=k;c.l++;Yauri.beep(700,.1,'sine');return}
+  if(c)return;
+  const b=B[ferr];if(!b)return;if(NIVEIS.length&&S.nivel<b.req)return Yauri.toast('Bloqueado: precisa ser '+NIVEIS[b.req][0]);
+  if(b.uni&&S.grid.flat().some(x=>x&&x.t===ferr))return Yauri.toast('Só pode ter um!');
+  if(S.dinheiro<b.cost)return Yauri.toast('Falta dinheiro 💰');
+  S.dinheiro-=b.cost;S.grid[i][j]={t:ferr,l:1};Yauri.beep(400,.07);
+});
+function paleta(){
+  const p=document.getElementById('pal');p.innerHTML='';
+  const add=(id,e,n,pr,desc,lock)=>{const d=document.createElement('div');d.className='b'+(ferr===id?' on':'')+(lock?' lock':'');d.innerHTML=`<span class="e">${e}</span><span class="t">${n}<small>${desc||''}</small></span><span class="p">${pr}</span>`;d.onclick=()=>{if(lock)return;ferr=id;paleta()};d.onmouseenter=()=>{infoTxt=id};p.appendChild(d)};
+  ORDEM.forEach(id=>{const b=B[id];add(id,b.e,b.n,fmt(b.cost),b.req>S.nivel?'🔒 '+NIVEIS[b.req][0]:'',b.req>S.nivel)});
+  add('up','⬆️','Melhorar','x1.6','Clique num prédio');add('dem','🧨','Demolir','50%','Devolve metade');
+}
+let infoTxt=null;
+function info(){
+  const el=document.getElementById('info');
+  if(hover){const[i,j]=hover,c=S.grid[i][j];
+    if(!S.own[i][j]){el.innerHTML='🔒 Terreno: <b>'+fmt(custoTerra())+'</b>'+(vizinhaDono(i,j)?'':'<br>(precisa ser vizinho de um terreno seu)');return}
+    if(c){const b=B[c.t];el.innerHTML=`<b>${b.e} ${b.n}</b> nível ${c.l}<br>${b.d}<br>Melhorar: 💰 ${fmt(custoUp(c))}`;return}}
+  const b=B[ferr];el.innerHTML=b?`<b>${b.e} ${b.n}</b> — 💰 ${fmt(b.cost)}<br>${b.d}`:ferr==='up'?'Clique num prédio para melhorar (até nível 5).':'Clique num prédio para demolir.';
+}
+function topo(){
+  const c=calc;
+  let dica='';
+  if(!c.cap)dica='🏠 Construa CASAS para ter moradores!';
+  else if(c.dem>c.sup)dica='⚡ Falta energia! Construa uma USINA ou painel solar.';
+  else if(c.jobs<S.pop*.6)dica='💼 Faltam empregos! Construa LOJAS ou FAZENDAS.';
+  else if(c.happy<45)dica='😊 População infeliz! Construa PARQUES (e afaste fábricas das casas).';
+  else if(S.pop>=c.cap*.95)dica='🏠 Moradias lotadas! Construa mais casas (ou compre terrenos).';
+  const dd=document.getElementById('dica');dd.style.display=dica?'block':'none';dd.textContent=dica;
+  document.getElementById('nome').textContent='🏙️ '+NIVEIS[S.nivel][0]+' de '+(Yauri.perfil().nome||'Guilherme Yauri');
+  document.getElementById('dinheiro').innerHTML='💰 '+fmt(S.dinheiro)+'<small>+'+(c.renda<10?(c.renda||0).toFixed(1):fmt(c.renda))+'/s</small>';
+  document.getElementById('pop').innerHTML='👥 '+Math.floor(S.pop)+'<small>de '+Math.floor(c.cap||0)+' moradias</small>';
+  document.getElementById('en').innerHTML='⚡ '+Math.floor(c.sup||0)+'/'+Math.floor(c.dem||0)+'<small>'+((c.pf||1)<1?'⚠ APAGÃO PARCIAL':'energia ok')+'</small>';
+  document.getElementById('fe').innerHTML='😊 '+Math.floor(c.happy||0)+'%<small>'+((c.happy||0)<30?'⚠ população fugindo':'poluição '+Math.floor(c.pol||0))+'</small>';
+  document.getElementById('em').innerHTML='💼 '+Math.floor(c.jobs||0)+'<small>'+Math.floor(100*(c.emp||0))+'% preenchidos</small>';
+}
+/* ---------- Extras: notícias, bônus, offline ---------- */
+const NEWS=['Catanduva ganha nova praça. Moradores aprovam.','IFSP Catanduva abre inscrição para novo curso.','Prefeito Guilherme Yauri inaugura obra.','Trânsito em Catanduva: só às 17h, como sempre.','Cientistas descobrem que parque deixa o povo feliz.','Fábrica contrata e promete cheirinho de pão de queijo.','Nego malandro vira empresário e abre loja.','Apagão? Só se faltar usina!','Dica: parque ao lado das casas dá bônus de felicidade.','Dica: melhore os prédios para ganhar mais renda.','Dica: escola dá +8% de renda em toda a cidade.'];
+let tN=8;
+function noticia(dt){tN-=dt;if(tN<=0){document.getElementById('news').textContent='📰 '+NEWS[Math.floor(Math.random()*NEWS.length)];tN=14}}
+let tO=40;
+function ouro(dt){tO-=dt;if(tO<=0){tO=50+Math.random()*50;const d=document.createElement('div');d.className='ouro';d.textContent='💰';const r=cv.getBoundingClientRect();d.style.left=(60+Math.random()*(r.width-160))+'px';d.style.top=(80+Math.random()*(r.height-200))+'px';
+  d.onclick=()=>{const v=Math.max(50,calc.renda*60);S.dinheiro+=v;S.total+=v;Yauri.toast('💰 Bônus de '+fmt(v)+'!');Yauri.beep(900,.15,'sine');d.remove()};cv.parentElement.appendChild(d);setTimeout(()=>d.remove(),14000)}}
+function offline(){
+  const seg=Math.min(8*3600,(Date.now()-S.tempo)/1000);if(seg>30){recalcula();const g=calc.renda*seg*.7;if(g>1){S.dinheiro+=g;S.total+=g;setTimeout(()=>Yauri.toast('🌙 Enquanto você esteve fora: +'+fmt(g)+' 💰'),600)}}
+}
+document.getElementById('vel').onclick=e=>{vel=vel===1?3:vel===3?10:1;e.target.textContent='⏩ x'+vel};
+document.getElementById('rs').onclick=()=>{if(confirm('Apagar a cidade e começar de novo?')){S=novo();salva();paleta()}};
+/* ---------- Loop ---------- */
+let ult=performance.now();
+function loop(t){const dt=Math.min(.5,(t-ult)/1000);ult=t;passo(dt*vel);noticia(dt);ouro(dt);topo();desenha();requestAnimationFrame(loop)}
+S=carrega();resize();offline();recalcula();S.nivel=Math.max(S.nivel||0,0);paleta();info();
+setInterval(salva,5000);addEventListener('beforeunload',salva);
+window.__cid={ferr:()=>ferr,get S(){return S},passo,B,get calc(){return calc},clica:(i,j,f)=>{ferr=f||ferr;const r=cv.getBoundingClientRect();const[x,y]=tela(i,j);cv.dispatchEvent(new MouseEvent('click',{clientX:r.left+x,clientY:r.top+y+TH/2}))},tela};
+requestAnimationFrame(loop);
+</script></body></html>

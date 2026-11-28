@@ -1,0 +1,33 @@
+YAURIGAMES  (v3.4)
+=================================================
+COMO JOGAR
+  Windows: duplo clique em Iniciar.bat. Ele INSTALA (se a pasta YauriGames nao existir ao lado dele), ATUALIZA e abre o jogo.
+  Sem internet na 1a vez: deixe o YauriGames_base.zip ao lado do Iniciar.bat. Ou abra o index.html direto.
+  Abra o index.html (duplo clique) no Chrome ou Edge. Funciona 100% offline, direto do pendrive.
+
+JOGOS
+  Arcade: Snake, 2048, Tetris, Flappy, Breakout, Invasores, Dino Run, Sobrevivente, Campo Minado, Memoria, Quiz ENEM
+  2 jogadores: Pong, Jogo da Velha, Ligue 4, Tanques (agora tambem contra a CPU)
+  Estrategia: YauriChess, Fabrica de Pao de Queijo, Slime Defense, Cidade Yauri, Batalha Naval, Corrida, Come-Queijo
+  Cartas: Truco, Poker
+  Palavras: Termo (6 modos), Sudoku, Cruzadas e Caca-palavras
+  Geografia: bandeiras, pais no mapa, capitais, liste todos os paises (estilo JetPunk)
+
+SALVAR O PROGRESSO NO PENDRIVE (pra levar pra outro PC)
+  O progresso (moedas, itens, recordes, conquistas, cidade, etc.) fica no navegador. Para ele ir junto com o pendrive:
+  1) No menu, abra o Perfil (chip das moedas) > aba Config > "Conectar pasta" e escolha a pasta YauriGames (ou a pasta dados).
+     Chrome/Edge pedem 1 clique de permissao por sessao. Depois disso ele grava sozinho em dados/progresso.js.
+  2) No outro PC, e so abrir o index.html do pendrive: ele le dados/progresso.js e restaura tudo sozinho.
+  Plano B (qualquer navegador): Perfil > Config > Exportar (baixa progresso.js, copie para a pasta dados/) e Importar.
+  Limites honestos: gravar automatico so funciona no Chrome/Edge e so depois de conectar a pasta; no Firefox use Exportar.
+  Se fechar o jogo sem ter conectado a pasta, o que ficou so no navegador nao vai pro pendrive: exporte antes de sair.
+
+Se o professor chegar: aperte ` (crase).
+Easter eggs: tem uns escondidos (inclusive um queijo). Boa sorte. :)
+Historico completo de mudancas: botao "Changelog" do menu.
+
+ATUALIZACAO AUTOMATICA
+  No menu, botao "Atualizacoes": cole o endereco onde as atualizacoes estao hospedadas e clique Salvar.
+  Quando houver versao nova aparece uma barra azul: clique, depois "Atualizar agora" (Chrome/Edge; na 1a vez escolha a pasta do YauriGames).
+  So aceita atualizacoes assinadas pela chave do dono. Seu progresso nunca e tocado.
+  Launcher: coloque o endereco das atualizacoes em dados/atualizacao.txt (uma linha) para o Iniciar.bat atualizar sozinho.

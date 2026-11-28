@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slime Defense</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#14211a;color:#eaf7ee;font-family:"Segoe UI",system-ui,sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden;user-select:none}
+header{background:#0c1510;padding:6px 12px;display:flex;gap:14px;align-items:center;font-size:15px;font-weight:700}
+header a{color:#7dffb0;font-weight:400}.sp{margin-left:auto}
+header button,.bt{background:#2d5a3f;color:#fff;border:0;padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:700;font-size:14px}
+header button:hover,.bt:hover{background:#3b7a53}.bt:disabled{opacity:.4;cursor:not-allowed}
+#main{flex:1;display:flex;min-height:0}
+#cv-wrap{flex:1;display:flex;align-items:center;justify-content:center;background:#0f1913;min-width:0}
+canvas{max-width:100%;max-height:100%;aspect-ratio:900/580;background:#2c5a34;cursor:crosshair;border:2px solid #0c1510}
+#lado{width:290px;background:#1b2e22;padding:10px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.sec{font-weight:800;color:#7dffb0;font-size:13px;text-transform:uppercase;letter-spacing:.5px}
+#loja{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tw{background:#26402f;border:2px solid transparent;border-radius:8px;padding:6px;text-align:center;cursor:pointer;color:#fff}
+.tw .e{font-size:26px;line-height:1.1}.tw .n{font-size:13px;font-weight:700}.tw .c{font-size:12px;color:#ffd66b}
+.tw.sel{border-color:#7dffb0}.tw.nao{opacity:.45}.tw:hover{background:#2f5039}
+#info{background:#12201a;border-radius:8px;padding:8px;font-size:13px;line-height:1.4;min-height:70px}
+.up{display:flex;justify-content:space-between;align-items:center;background:#26402f;border-radius:6px;padding:6px 8px;margin-top:5px;gap:6px}
+.up small{color:#b9d8c3;display:block;font-size:11px}
+.alvo button{background:#26402f;color:#fff;border:0;padding:3px 7px;border-radius:5px;cursor:pointer;font-size:12px}.alvo button.sel{background:#7dffb0;color:#000}
+#msg{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:#000c;padding:14px 26px;border-radius:12px;font-size:20px;font-weight:800;display:none;text-align:center;z-index:5}
+#menuMapa{position:absolute;inset:0;background:#0c1510ee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:10}
+#menuMapa h1{margin:0;font-size:38px;color:#7dffb0}
+.mapas{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.mp{background:#1b2e22;border:2px solid #2d5a3f;border-radius:12px;padding:12px;cursor:pointer;width:200px;text-align:center}
+.mp:hover{border-color:#7dffb0}.mp canvas{width:100%;height:auto;aspect-ratio:900/580;border:0;cursor:pointer;border-radius:6px}
+.dif button{background:#26402f;color:#fff;border:2px solid transparent;padding:7px 14px;border-radius:7px;cursor:pointer;font-weight:700;margin:0 3px}.dif button.sel{border-color:#7dffb0}
+#rel{position:relative;flex:1;display:flex;min-width:0}
+</style></head><body>
+<header><a href="index.html">← Menu</a><b>🟢 Slime Defense</b>
+<span>❤️ <span id="vidas">100</span></span><span>💰 <span id="din">650</span></span><span>🌊 Rodada <span id="rod">0</span></span><span class="sp"></span>
+<button id="bVel">▶ x1</button><button id="bAuto">Auto: não</button><button id="bPausa">⏸</button><button id="bIni">▶ Iniciar rodada (Espaço)</button><button id="bMenu">☰</button></header>
+<div id="rel"><div id="main" style="flex:1;display:flex;min-width:0">
+ <div id="cv-wrap"><canvas id="cv" width="900" height="580"></canvas></div>
+ <div id="lado">
+  <div class="sec">Torres (clique e depois no mapa)</div><div id="loja"></div>
+  <div class="sec">Selecionada</div><div id="info">Escolha uma torre na loja ou clique em uma torre no mapa.</div>
+  <div style="font-size:11px;color:#8fb59d">Atalhos: 1-6 escolhe torre · Espaço inicia rodada · F muda velocidade · Esc cancela · Delete vende</div>
+ </div></div>
+ <div id="msg"></div>
+ <div id="menuMapa"><h1>🟢 Slime Defense</h1><div>Defenda a base dos slimes! Escolha o mapa e a dificuldade.</div>
+  <div class="dif" id="dif"><button data-d="0">Fácil</button><button data-d="1" class="sel">Normal</button><button data-d="2">Difícil</button></div>
+  <div class="mapas" id="mapas"></div><div id="recordes" style="font-size:13px;color:#8fb59d"></div></div>
+</div>
+<script src="dados/progresso.js"></script>
+<script>window.YAURI_CHIP_POS='br'</script>
+<script src="shared.js"></script>
+<script>
+(function(){
+const cv=$('cv'),g=cv.getContext('2d');function $(id){return document.getElementById(id);}
+const W=900,H=580;
+/* ---------- Mapas (caminhos) ---------- */
+const MAPAS=[
+ {nome:'Serpente',cor:'#2c5a34',pts:[[-30,110],[700,110],[700,260],[180,260],[180,420],[720,420],[720,540],[930,540]]},
+ {nome:'Espiral',cor:'#3a5a2c',pts:[[-30,60],[840,60],[840,520],[60,520],[60,170],[700,170],[700,410],[200,410],[200,290],[450,290]]},
+ {nome:'Zigue-zague',cor:'#2c4f5a',pts:[[-30,500],[150,500],[150,80],[330,80],[330,500],[510,500],[510,80],[690,80],[690,500],[930,500]]},
+];
+/* ---------- Torres ---------- */
+const TORRES={
+ atirador:{nome:'Atirador',e:'🏹',custo:200,cor:'#f5d76e',alcance:115,desc:'Dardos que perfuram vários slimes. Não fere armadurados.',
+   up:[{n:'Cadência',l:[['Tiro rápido',300],['Rajada',500],['Metralha',1100]]},{n:'Perfuração',l:[['Ponta afiada',350],['Dardo de aço',700],['Dardo de diamante (fere armadura)',1600]]}]},
+ canhao:{nome:'Canhão',e:'💣',custo:350,cor:'#e67e22',alcance:125,desc:'Explosão em área. Fere armadurados.',
+   up:[{n:'Explosão',l:[['Pólvora extra',400],['Bomba grande',800],['Mega bomba',2000]]},{n:'Cadência',l:[['Recarga rápida',450],['Dois canos',900],['Artilharia',2200]]}]},
+ gelo:{nome:'Torre de Gelo',e:'❄️',custo:300,cor:'#85c1e9',alcance:95,desc:'Pulso que retarda todos por perto.',
+   up:[{n:'Congelamento',l:[['Frio intenso',300],['Gelo ártico',600],['Zero absoluto (congela)',1500]]},{n:'Alcance/Dano',l:[['Pulso largo',350],['Cristais cortantes',700],['Nevasca',1600]]}]},
+ sniper:{nome:'Sniper',e:'🎯',custo:450,cor:'#ecf0f1',alcance:9999,desc:'Alcance infinito. Dano alto, tiro lento.',
+   up:[{n:'Dano',l:[['Munição pesada',500],['Perfura-blindagem',1000],['Calibre 50',2600]]},{n:'Cadência',l:[['Ferrolho rápido',500],['Mira automática',1100],['Semi-auto',2800]]}]},
+ laser:{nome:'Laser',e:'🔴',custo:650,cor:'#ff6b6b',alcance:125,desc:'Raio contínuo. Fere armadurados.',
+   up:[{n:'Potência',l:[['Lente focal',600],['Núcleo de plasma',1300],['Raio da morte',3200]]},{n:'Alcance',l:[['Mira longa',500],['Duplo raio',1200],['Prisma (2 alvos)',2800]]}]},
+ mina:{nome:'Mina de Ouro',e:'⛏️',custo:500,cor:'#ffd700',alcance:0,desc:'Gera dinheiro no fim de cada rodada.',
+   up:[{n:'Produção',l:[['Veio rico',400],['Escavadeira',900],['Mina gigante',2200]]},{n:'Banco',l:[['Juros 3%',500],['Juros 6%',1200],['Juros 10%',2600]]}]},
+};
+const ORDEM=['atirador','canhao','gelo','sniper','laser','mina'];
+/* ---------- Slimes ---------- */
+const COR=['','#e74c3c','#3498db','#2ecc71','#f1c40f','#ff7ac8','#4a4a4a','#9b59b6'];
+const VEL=[0,50,62,73,84,98,113,130];
+
+/* ---------- Estado ---------- */
+let S=null,mapaSel=0,dif=1,vel=1,pausa=false,auto=false,tipoSel=null,torreSel=null,mouse={x:0,y:0,dentro:false};
+let rec={};try{rec=JSON.parse(localStorage.getItem('slimetd_rec')||'{}');}catch(e){}
+function salvarRec(){try{localStorage.setItem('slimetd_rec',JSON.stringify(rec));}catch(e){}}
+const DIFS=[{vidas:150,din:800,mult:0.85,nome:'Fácil'},{vidas:100,din:650,mult:1,nome:'Normal'},{vidas:60,din:550,mult:1.2,nome:'Difícil'}];
+
+function novoJogo(m){
+  const d=DIFS[dif];
+  S={mapa:MAPAS[m],mi:m,vidas:d.vidas,din:d.din,rodada:0,slimes:[],torres:[],proj:[],efeitos:[],fila:[],t:0,rodando:false,fim:false,venceu:false,mult:d.mult,tFila:0,caminho:null};
+  S.caminho=prepararCaminho(S.mapa.pts);
+  tipoSel=null;torreSel=null;
+  atualizarTudo();
+}
+function prepararCaminho(pts){
+  const seg=[];let total=0;
+  for(let i=0;i<pts.length-1;i++){const [x1,y1]=pts[i],[x2,y2]=pts[i+1];const l=Math.hypot(x2-x1,y2-y1);seg.push({x1,y1,x2,y2,l,ini:total});total+=l;}
+  return {seg,total};
+}
+function posNoCaminho(d){
+  const c=S.caminho;if(d<=0){const s=c.seg[0];return {x:s.x1,y:s.y1,ang:0};}
+  for(const s of c.seg){if(d<=s.ini+s.l){const t=(d-s.ini)/s.l;return {x:s.x1+(s.x2-s.x1)*t,y:s.y1+(s.y2-s.y1)*t};}}
+  const s=c.seg[c.seg.length-1];return {x:s.x2,y:s.y2};
+}
+function distAoCaminho(x,y){
+  let m=1e9;for(const s of S.caminho.seg){
+    const dx=s.x2-s.x1,dy=s.y2-s.y1;let t=((x-s.x1)*dx+(y-s.y1)*dy)/(dx*dx+dy*dy);t=Math.max(0,Math.min(1,t));
+    m=Math.min(m,Math.hypot(x-(s.x1+dx*t),y-(s.y1+dy*t)));}
+  return m;
+}
+
+/* ---------- Rodadas ---------- */
+function montarRodada(r){
+  const L=[];let t=0;
+  const maxL=Math.min(7,1+Math.floor((r-1)/5));
+  const grupos=Math.min(4,1+Math.floor((r-1)/7));
+  const base=Math.round((4+r*0.95)*S.mult);
+  for(let i=0;i<grupos;i++){
+    const lvl=Math.max(1,Math.min(7,maxL-i*2+(r%2&&i===0?0:-0)));
+    const n=Math.max(3,Math.round(base/(i+1)*(i===0?1:0.8)));
+    const gap=Math.max(0.16,0.75-r*0.012-i*0.05);
+    const arm=r>=10&&i===0&&r%3===0;
+    for(let k=0;k<n;k++){L.push({t:t+k*gap,lvl,arm});}
+    t+=n*gap+1.2;
+  }
+  if(r%10===0){const k=r/10;L.push({t:t+1,boss:true,hp:Math.round((100+k*k*75)*S.mult),k});}
+  return L.sort((a,b)=>a.t-b.t);
+}
+function iniciarRodada(){
+  if(S.rodando||S.fim)return;
+  S.rodada++;S.fila=montarRodada(S.rodada);S.tFila=0;S.rodando=true;atualizarTopo();
+  if(S.rodada%10===0)aviso('⚠️ CHEFE: Mega Slime!',2200);
+}
+function criarSlime(sp,dist0,lvlOverride){
+  if(sp&&sp.boss)return {boss:true,hp:sp.hp,maxhp:sp.hp,k:sp.k,d:0,lvl:0,arm:true,slow:0,slowT:0,freeze:0,acc:0,id:Math.random()};
+  return {lvl:lvlOverride||sp.lvl,arm:sp?sp.arm:false,d:dist0||0,slow:0,slowT:0,freeze:0,acc:0,id:Math.random()};
+}
+
+/* ---------- Dano ---------- */
+function dano(s,dm,torre,ignoraArm){
+  if(s.dead)return;
+  if(s.arm&&!s.boss&&!ignoraArm)return;
+  if(s.boss){s.hp-=dm;S.din+=dm*0.3;if(s.hp<=0)matar(s);return;}
+  const real=Math.min(dm,s.lvl);S.din+=real;s.lvl-=dm;
+  if(s.lvl<=0)s.dead=true;
+  if(torre)torre.pops=(torre.pops||0)+real;
+}
+function matar(s){
+  s.dead=true;if(window.Yauri&&!s.boss)Yauri.evento('td_estouros');if(window.Yauri&&s.boss)Yauri.ganhar(8,10,'chefe estourado');
+  if(s.boss){for(let i=0;i<5;i++){const c=criarSlime(null,Math.max(0,s.d-i*14),Math.min(7,3+Math.floor(s.k/2)));S.slimes.push(c);}
+    S.efeitos.push({tipo:'anel',x:posNoCaminho(s.d).x,y:posNoCaminho(s.d).y,r:5,max:70,t:0,cor:'#fff'});S.din+=100*s.k;}
+}
+function velSlime(s){
+  if(s.freeze>0)return 0;
+  const b=s.boss?38+Math.min(20,s.k*3):VEL[s.lvl];
+  return b*(s.slowT>0?s.slow:1);
+}
+
+/* ---------- Torres: criação e atributos ---------- */
+function stats(t){
+  const a=t.n[0],b=t.n[1],o={};
+  switch(t.tipo){
+    case 'atirador':o.alc=115;o.cd=1/(2.0+a*0.8);o.dm=1+(b>=2?1:0)+(b>=3?1:0);o.pierce=3+b*2;o.fereArm=b>=3;break;
+    case 'canhao':o.alc=125;o.cd=1/(0.9+b*0.35);o.dm=1+(a>=3?1:0);o.raio=48+a*10;o.fereArm=true;if(b>=2)o.dm+=0;break;
+    case 'gelo':o.alc=90+(b>=1?10:0)+(b>=2?10:0);o.cd=1.6;o.slow=[0.65,0.55,0.45,0.3][a];o.dur=1.3;o.dm=b>=2?1:0;o.freeze=a>=3?0.6:0;o.dmCd=b>=3?0.7:1.6;if(b>=3)o.cd=0.9;break;
+    case 'sniper':o.alc=9999;o.cd=1/(0.7+b*0.5);o.dm=3+a*2;o.fereArm=a>=2;break;
+    case 'laser':o.alc=125+b*20;o.dps=5+a*5;o.fereArm=true;o.alvos=b>=3?2:1;break;
+    case 'mina':o.renda=60+[0,90,200,450][a];o.juros=[0,0.03,0.06,0.10][b];break;
+  }
+  return o;
+}
+function criarTorre(tipo,x,y){
+  const t={tipo,x,y,n:[0,0],cd:0,alvo:'primeiro',investido:TORRES[tipo].custo,pops:0,ang:0,pulso:0};
+  S.torres.push(t);return t;
+}
+function custoUp(t,ci){const l=TORRES[t.tipo].up[ci].l;return t.n[ci]<l.length?Math.round(l[t.n[ci]][1]*(DIFS[dif].mult>1?1.1:1)):null;}
+function comprarUp(t,ci){const c=custoUp(t,ci);if(c==null||S.din<c)return;S.din-=c;t.investido+=c;t.n[ci]++;atualizarInfo();atualizarLoja();atualizarTopo();}
+function vender(t){S.din+=Math.floor(t.investido*0.7);S.torres=S.torres.filter(x=>x!==t);torreSel=null;atualizarInfo();atualizarTopo();atualizarLoja();}
+
+function escolherAlvo(t,st){
+  let melhor=null,bv=-1e9;
+  for(const s of S.slimes){
+    if(s.dead)continue;const p=posNoCaminho(s.d);
+    if(p.x<0||p.x>W||p.y<0||p.y>H)continue;
+    const dd=Math.hypot(p.x-t.x,p.y-t.y);if(dd>st.alc)continue;
+    if(s.arm&&!s.boss&&!st.fereArm&&t.tipo!=='gelo')continue;
+    let v;
+    if(t.alvo==='primeiro')v=s.d;else if(t.alvo==='ultimo')v=-s.d;else if(t.alvo==='forte')v=s.boss?9999+s.hp:s.lvl*100+s.d*0.01;else v=-dd;
+    if(v>bv){bv=v;melhor={s,p,dd};}
+  }
+  return melhor;
+}
+
+/* ---------- Simulação ---------- */
+function passo(dt){
+  if(S.fim)return;
+  S.t+=dt;
+  // surgem slimes
+  if(S.rodando){
+    S.tFila+=dt;
+    while(S.fila.length&&S.fila[0].t<=S.tFila){S.slimes.push(criarSlime(S.fila.shift()));}
+  }
+  // move slimes
+  for(const s of S.slimes){
+    if(s.dead)continue;
+    if(s.slowT>0)s.slowT-=dt;if(s.freeze>0)s.freeze-=dt;
+    s.d+=velSlime(s)*dt;
+    if(s.d>=S.caminho.total){s.dead=true;s.escapou=true;S.vidas-=s.boss?Math.min(50,Math.ceil(s.hp/6)+15):s.lvl;}
+  }
+  // torres
+  for(const t of S.torres){
+    const st=stats(t);t.cd-=dt;t.pulso=Math.max(0,t.pulso-dt);
+    if(t.tipo==='mina')continue;
+    if(t.tipo==='laser'){
+      t.rayos=[];
+      let usados=[];
+      for(let k=0;k<st.alvos;k++){
+        let melhor=null,bv=-1e9;
+        for(const s of S.slimes){if(s.dead||usados.includes(s))continue;const p=posNoCaminho(s.d);if(p.x<0||p.x>W||p.y<0||p.y>H)continue;const dd=Math.hypot(p.x-t.x,p.y-t.y);if(dd>st.alc)continue;
+          let v=t.alvo==='primeiro'?s.d:t.alvo==='ultimo'?-s.d:t.alvo==='forte'?(s.boss?9999:s.lvl*100):-dd;if(v>bv){bv=v;melhor={s,p};}}
+        if(melhor){usados.push(melhor.s);t.rayos.push(melhor.p);t.ang=Math.atan2(melhor.p.y-t.y,melhor.p.x-t.x);
+          melhor.s.acc+=st.dps*dt;if(melhor.s.acc>=1){const n=Math.floor(melhor.s.acc);melhor.s.acc-=n;dano(melhor.s,n,t,true);}}
+      }
+      continue;
+    }
+    if(t.tipo==='gelo'){
+      if(t.cd<=0){
+        const alvos=S.slimes.filter(s=>{if(s.dead)return false;const p=posNoCaminho(s.d);return Math.hypot(p.x-t.x,p.y-t.y)<=st.alc;});
+        if(alvos.length){
+          t.cd=st.cd;t.pulso=0.35;
+          for(const s of alvos){if(s.boss&&st.freeze)s.slowT=st.dur,s.slow=0.5;else{s.slow=Math.min(s.slowT>0?s.slow:1,st.slow);s.slowT=st.dur;if(st.freeze&&!s.boss)s.freeze=st.freeze;}
+            if(st.dm)dano(s,st.dm,t,false);}
+          S.efeitos.push({tipo:'anel',x:t.x,y:t.y,r:10,max:st.alc,t:0,cor:'#85c1e9',dur:0.35});
+        }
+      }
+      continue;
+    }
+    if(t.cd>0)continue;
+    const alvo=escolherAlvo(t,st);if(!alvo)continue;
+    t.cd=st.cd;t.ang=Math.atan2(alvo.p.y-t.y,alvo.p.x-t.x);
+    if(t.tipo==='atirador'){
+      S.proj.push({x1:t.x,y1:t.y,x2:alvo.p.x,y2:alvo.p.y,t:0,dur:0.08,cor:'#f5d76e'});
+      let n=0;const lista=S.slimes.filter(s=>!s.dead).map(s=>({s,p:posNoCaminho(s.d)})).filter(o=>Math.hypot(o.p.x-alvo.p.x,o.p.y-alvo.p.y)<=45).sort((a,b)=>Math.hypot(a.p.x-alvo.p.x,a.p.y-alvo.p.y)-Math.hypot(b.p.x-alvo.p.x,b.p.y-alvo.p.y));
+      for(const o of lista){if(n>=st.pierce)break;if(o.s.arm&&!o.s.boss&&!st.fereArm)continue;dano(o.s,st.dm,t,st.fereArm);n++;}
+    }else if(t.tipo==='canhao'){
+      S.proj.push({x1:t.x,y1:t.y,x2:alvo.p.x,y2:alvo.p.y,t:0,dur:0.18,cor:'#e67e22',bola:true});
+      S.efeitos.push({tipo:'explosao',x:alvo.p.x,y:alvo.p.y,r:5,max:st.raio,t:0,dur:0.3,atraso:0.18});
+      for(const s of S.slimes){if(s.dead)continue;const p=posNoCaminho(s.d);if(Math.hypot(p.x-alvo.p.x,p.y-alvo.p.y)<=st.raio)dano(s,st.dm,t,true);}
+    }else if(t.tipo==='sniper'){
+      S.proj.push({x1:t.x,y1:t.y,x2:alvo.p.x,y2:alvo.p.y,t:0,dur:0.12,cor:'#fff'});
+      dano(alvo.s,st.dm,t,st.fereArm);
+    }
+  }
+  // limpa mortos (chefes geram filhos em matar())
+  for(const s of S.slimes)if(s.dead&&!s.escapou&&!s.pop){s.pop=true;const p=posNoCaminho(s.d);S.efeitos.push({tipo:'pop',x:p.x,y:p.y,t:0,dur:0.25,cor:s.boss?'#fff':COR[Math.max(1,s.lvl+1)]||'#fff'});}
+  S.slimes=S.slimes.filter(s=>!s.dead);
+  S.proj=S.proj.filter(p=>(p.t+=dt)<p.dur);
+  S.efeitos=S.efeitos.filter(e=>{e.t+=dt;if(e.atraso&&e.t<e.atraso)return true;return e.t<(e.dur||0.5)+(e.atraso||0);});
+  // fim de rodada
+  if(S.rodando&&!S.fila.length&&!S.slimes.length){
+    S.rodando=false;
+    let bonus=120+S.rodada*8;
+    for(const t of S.torres)if(t.tipo==='mina'){const st=stats(t);bonus+=st.renda;if(st.juros)bonus+=Math.min(400,Math.floor(S.din*st.juros));}
+    S.din+=bonus;aviso('Rodada '+S.rodada+' concluída! +'+bonus+' 💰',1400);if(window.Yauri&&S.rodada%5===0)Yauri.ganhar(3+Math.floor(S.rodada/5)*2,S.rodada,'rodada '+S.rodada);
+    const k=S.mi+'_'+dif;if(S.rodada>(rec[k]||0)){rec[k]=S.rodada;salvarRec();}
+    if(S.rodada===40&&!S.venceu){S.venceu=true;if(window.Yauri)Yauri.ganhar(100,100,'vitória no Slime Defense');aviso('🏆 VITÓRIA! Você chegou à rodada 40. Continue no modo infinito!',4000);}
+    atualizarTudo();
+    if(auto)setTimeout(()=>{if(!S.rodando&&!S.fim)iniciarRodada();},900);
+  }
+  if(S.vidas<=0){S.vidas=0;S.fim=true;if(window.Yauri&&S.rodada>=1)Yauri.recorde('td','🟢 Slime Defense (rodada)',S.rodada);if(window.Yauri&&S.rodada>=3)Yauri.ganhar(S.rodada*2,S.rodada*3,'Slime Defense');aviso('💀 Fim de jogo! Você chegou à rodada '+S.rodada+'.<br><button class="bt" onclick="location.reload()">Jogar de novo</button>',0,true);}
+  atualizarTopo();
+}
+
+/* ---------- Desenho ---------- */
+function desenharMapa(ctx,m,esc){
+  const sk=(window.Yauri&&Yauri.eq('td').d)||{};
+  ctx.fillStyle=sk.chao||m.cor;ctx.fillRect(0,0,W,H);
+  // detalhes de grama
+  ctx.fillStyle='rgba(255,255,255,0.04)';for(let i=0;i<60;i++){ctx.fillRect((i*137)%W,(i*83)%H,3,8);}
+  ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.strokeStyle=sk.borda||'#3b2a1a';ctx.lineWidth=46;ctx.beginPath();m.pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+  ctx.strokeStyle=sk.trilha||'#8a6a43';ctx.lineWidth=38;ctx.beginPath();m.pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+  const f=m.pts[m.pts.length-1];
+  if(esc){ctx.fillStyle='#fff';ctx.font='28px sans-serif';ctx.textAlign='center';const fx=Math.min(W-26,Math.max(26,f[0]));const fy=Math.min(H-26,Math.max(26,f[1]));ctx.fillText('🏠',fx,fy+10);}
+}
+function desenharSlime(s,p){
+  if(s.boss){
+    const r=26+Math.min(10,s.k*2);
+    g.fillStyle='#7d3c98';g.beginPath();g.arc(p.x,p.y,r,0,7);g.fill();g.strokeStyle='#ffd700';g.lineWidth=3;g.stroke();
+    g.font=Math.round(r*1.4)+'px serif';g.textAlign='center';g.textBaseline='middle';g.fillText('😎',p.x,p.y+1);g.font='bold 10px system-ui';g.fillStyle='#ffd700';g.fillText('Guilherme Yauri',p.x,p.y-r-18);g.textBaseline='alphabetic';
+    g.fillStyle='#000a';g.fillRect(p.x-30,p.y-r-12,60,7);g.fillStyle='#e74c3c';g.fillRect(p.x-30,p.y-r-12,60*Math.max(0,s.hp/s.maxhp),7);
+    return;
+  }
+  const r=8+s.lvl*1.2;
+  g.fillStyle=COR[s.lvl];g.beginPath();g.ellipse(p.x,p.y+2,r,r*0.9,0,0,7);g.fill();
+  if(s.arm){g.strokeStyle='#bdc3c7';g.lineWidth=3;g.stroke();}
+  if(s.slowT>0||s.freeze>0){g.fillStyle='rgba(133,193,233,.55)';g.beginPath();g.ellipse(p.x,p.y+2,r,r*0.9,0,0,7);g.fill();}
+  g.fillStyle='#fff';g.beginPath();g.arc(p.x-r*0.35,p.y-r*0.1,r*0.25,0,7);g.arc(p.x+r*0.35,p.y-r*0.1,r*0.25,0,7);g.fill();
+  g.fillStyle='#000';g.beginPath();g.arc(p.x-r*0.3,p.y-r*0.05,r*0.12,0,7);g.arc(p.x+r*0.4,p.y-r*0.05,r*0.12,0,7);g.fill();
+}
+function desenhar(){
+  desenharMapa(g,S.mapa,true);
+  // torres
+  for(const t of S.torres){
+    const T=TORRES[t.tipo];
+    g.fillStyle='#0006';g.beginPath();g.ellipse(t.x,t.y+14,16,7,0,0,7);g.fill();
+    g.fillStyle='#2b3a30';g.beginPath();g.arc(t.x,t.y,17,0,7);g.fill();g.strokeStyle=T.cor;g.lineWidth=3;g.stroke();
+    g.save();g.translate(t.x,t.y);if(t.tipo!=='mina'&&t.tipo!=='gelo')g.rotate(t.ang);
+    if(t.tipo==='mina'){g.font='20px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(T.e,0,1);}
+    else{g.fillStyle=T.cor;g.fillRect(0,-3,20,6);g.fillStyle='#fff';g.beginPath();g.arc(0,0,5,0,7);g.fill();}
+    g.restore();
+    const lv=t.n[0]+t.n[1];if(lv){g.fillStyle='#ffd66b';g.font='bold 10px sans-serif';g.textAlign='center';g.textBaseline='alphabetic';g.fillText('★'.repeat(Math.min(6,lv)),t.x,t.y+28);}
+    if(t===torreSel){g.strokeStyle='#7dffb0';g.lineWidth=3;g.beginPath();g.arc(t.x,t.y,21,0,7);g.stroke();
+      const st=stats(t);if(st.alc&&st.alc<5000){g.fillStyle='rgba(125,255,176,.12)';g.beginPath();g.arc(t.x,t.y,st.alc,0,7);g.fill();g.strokeStyle='rgba(125,255,176,.6)';g.lineWidth=2;g.stroke();}}
+    if(t.tipo==='laser'&&t.rayos){g.strokeStyle='#ff4d4d';g.lineWidth=3;t.rayos.forEach(r=>{g.beginPath();g.moveTo(t.x,t.y);g.lineTo(r.x,r.y);g.stroke();});}
+  }
+  // slimes
+  for(const s of S.slimes){const p=posNoCaminho(s.d);if(p.x<-20||p.x>W+20)continue;desenharSlime(s,p);}
+  // projéteis
+  for(const p of S.proj){const k=p.t/p.dur;
+    if(p.bola){const x=p.x1+(p.x2-p.x1)*k,y=p.y1+(p.y2-p.y1)*k;g.fillStyle='#222';g.beginPath();g.arc(x,y,5,0,7);g.fill();}
+    else{g.strokeStyle=p.cor;g.lineWidth=2;g.globalAlpha=1-k;g.beginPath();g.moveTo(p.x1,p.y1);g.lineTo(p.x2,p.y2);g.stroke();g.globalAlpha=1;}}
+  // efeitos
+  for(const e of S.efeitos){
+    if(e.atraso&&e.t<e.atraso)continue;const k=(e.t-(e.atraso||0))/(e.dur||0.5);
+    if(e.tipo==='explosao'){g.fillStyle='rgba(255,160,40,'+(0.6*(1-k))+')';g.beginPath();g.arc(e.x,e.y,e.max*Math.min(1,k*2),0,7);g.fill();}
+    else if(e.tipo==='anel'){g.strokeStyle=e.cor;g.globalAlpha=1-k;g.lineWidth=4;g.beginPath();g.arc(e.x,e.y,e.r+(e.max-e.r)*k,0,7);g.stroke();g.globalAlpha=1;}
+    else if(e.tipo==='pop'){g.strokeStyle=e.cor;g.globalAlpha=1-k;g.lineWidth=3;g.beginPath();g.arc(e.x,e.y,6+k*14,0,7);g.stroke();g.globalAlpha=1;}
+  }
+  // fantasma da torre a colocar
+  if(tipoSel&&mouse.dentro){
+    const ok=podeColocar(mouse.x,mouse.y),T=TORRES[tipoSel],al=T.alcance<5000?T.alcance:0;
+    if(al){g.fillStyle=ok?'rgba(255,255,255,.12)':'rgba(255,60,60,.18)';g.beginPath();g.arc(mouse.x,mouse.y,al,0,7);g.fill();}
+    g.fillStyle=ok?'#fff8':'#f448';g.beginPath();g.arc(mouse.x,mouse.y,17,0,7);g.fill();g.font='18px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(T.e,mouse.x,mouse.y+1);
+  }
+  if(pausa){g.fillStyle='#0008';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.font='bold 40px sans-serif';g.textAlign='center';g.fillText('⏸ Pausado',W/2,H/2);}
+}
+
+/* ---------- Interface ---------- */
+function aviso(html,ms,fixo){const m=$('msg');m.innerHTML=html;m.style.display='block';clearTimeout(aviso.t);if(!fixo&&ms)aviso.t=setTimeout(()=>m.style.display='none',ms);}
+function atualizarTopo(){
+  $('vidas').textContent=S.vidas;$('din').textContent=Math.floor(S.din);$('rod').textContent=S.rodada;
+  $('bIni').disabled=S.rodando||S.fim;$('bIni').textContent=S.rodando?'Rodada em andamento…':'▶ Iniciar rodada '+(S.rodada+1)+' (Espaço)';
+  $('bVel').textContent='▶'.repeat(vel)+' x'+vel;$('bAuto').textContent='Auto: '+(auto?'sim':'não');
+  document.querySelectorAll('.tw').forEach(el=>{el.classList.toggle('nao',S.din<TORRES[el.dataset.t].custo);});
+}
+function atualizarLoja(){
+  const l=$('loja');l.innerHTML='';
+  ORDEM.forEach((k,i)=>{const T=TORRES[k];const d=document.createElement('div');d.className='tw'+(tipoSel===k?' sel':'')+(S&&S.din<T.custo?' nao':'');d.dataset.t=k;
+    d.innerHTML=`<div class="e">${T.e}</div><div class="n">${i+1}. ${T.nome}</div><div class="c">💰 ${T.custo}</div>`;d.title=T.desc;
+    d.onclick=()=>{tipoSel=tipoSel===k?null:k;torreSel=null;atualizarLoja();atualizarInfo();};l.appendChild(d);});
+}
+function atualizarInfo(){
+  const el=$('info');
+  if(tipoSel){const T=TORRES[tipoSel];el.innerHTML=`<b>${T.e} ${T.nome}</b> — 💰 ${T.custo}<br>${T.desc}<br><small>Clique no mapa para colocar (fora do caminho).</small>`;return;}
+  if(!torreSel){el.innerHTML='Escolha uma torre na loja ou clique em uma torre no mapa.';return;}
+  const t=torreSel,T=TORRES[t.tipo];
+  let h=`<b>${T.e} ${T.nome}</b> <small>(${t.pops} estouros)</small><div class="alvo" style="margin:5px 0">`;
+  if(t.tipo!=='mina'&&t.tipo!=='gelo'){h+='Alvo: '+['primeiro','ultimo','forte','perto'].map(a=>`<button data-a="${a}" class="${t.alvo===a?'sel':''}">${{primeiro:'1º',ultimo:'Últ.',forte:'Forte',perto:'Perto'}[a]}</button>`).join(' ');}
+  h+='</div>';
+  [0,1].forEach(ci=>{
+    const U=T.up[ci],nv=t.n[ci],c=custoUp(t,ci);
+    h+=`<div class="up"><div><b>${U.n}</b> ${'●'.repeat(nv)}${'○'.repeat(U.l.length-nv)}<small>${c==null?'Máximo!':U.l[nv][0]}</small></div>${c==null?'':`<button class="bt" data-u="${ci}" ${S.din<c?'disabled':''}>💰 ${c}</button>`}</div>`;
+  });
+  h+=`<div style="margin-top:7px"><button class="bt" id="bVender" style="background:#7a2d2d">Vender (+${Math.floor(t.investido*0.7)})</button></div>`;
+  el.innerHTML=h;
+  el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{t.alvo=b.dataset.a;atualizarInfo();});
+  el.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>comprarUp(t,+b.dataset.u));
+  $('bVender').onclick=()=>vender(t);
+}
+function atualizarTudo(){atualizarTopo();atualizarLoja();atualizarInfo();}
+
+function podeColocar(x,y){
+  if(x<20||x>W-20||y<20||y>H-20)return false;
+  if(distAoCaminho(x,y)<30)return false;
+  return !S.torres.some(t=>Math.hypot(t.x-x,t.y-y)<36);
+}
+function coord(e){const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};}
+cv.addEventListener('mousemove',e=>{const c=coord(e);mouse.x=c.x;mouse.y=c.y;mouse.dentro=true;});
+cv.addEventListener('mouseleave',()=>mouse.dentro=false);
+cv.addEventListener('click',e=>{
+  if(!S||S.fim)return;const c=coord(e);
+  if(tipoSel){
+    const T=TORRES[tipoSel];
+    if(!podeColocar(c.x,c.y)){aviso('Não dá para colocar aqui!',700);return;}
+    if(S.din<T.custo){aviso('Dinheiro insuficiente!',700);return;}
+    S.din-=T.custo;const t=criarTorre(tipoSel,c.x,c.y);
+    if(!e.shiftKey)tipoSel=null;torreSel=t;atualizarTudo();return;
+  }
+  const t=S.torres.find(t=>Math.hypot(t.x-c.x,t.y-c.y)<22);
+  torreSel=t||null;atualizarInfo();
+});
+cv.addEventListener('contextmenu',e=>{e.preventDefault();tipoSel=null;torreSel=null;atualizarTudo();});
+$('bIni').onclick=iniciarRodada;
+$('bVel').onclick=()=>{vel=vel%3+1;atualizarTopo();};
+$('bAuto').onclick=()=>{auto=!auto;atualizarTopo();if(auto&&S&&!S.rodando)iniciarRodada();};
+$('bPausa').onclick=()=>{pausa=!pausa;};
+$('bMenu').onclick=()=>{$('menuMapa').style.display='flex';montarMenu();};
+addEventListener('keydown',e=>{
+  if(!S)return;
+  if(e.key===' '){e.preventDefault();iniciarRodada();}
+  else if(e.key==='f'||e.key==='F'){vel=vel%3+1;atualizarTopo();}
+  else if(e.key==='p'||e.key==='P'){pausa=!pausa;}
+  else if(e.key==='Escape'){tipoSel=null;torreSel=null;atualizarTudo();}
+  else if((e.key==='Delete'||e.key==='Backspace')&&torreSel){vender(torreSel);}
+  else if(e.key>='1'&&e.key<='6'){tipoSel=ORDEM[+e.key-1];torreSel=null;atualizarLoja();atualizarInfo();}
+});
+
+/* ---------- Menu de mapas ---------- */
+function montarMenu(){
+  const box=$('mapas');box.innerHTML='';
+  MAPAS.forEach((m,i)=>{
+    const d=document.createElement('div');d.className='mp';
+    const c=document.createElement('canvas');c.width=W;c.height=H;desenharMapa(c.getContext('2d'),m,false);
+    d.appendChild(c);const r=rec[i+'_'+dif];d.insertAdjacentHTML('beforeend',`<b>${m.nome}</b><br><small>Recorde: ${r?'rodada '+r:'—'}</small>`);
+    d.onclick=()=>{$('menuMapa').style.display='none';$('msg').style.display='none';novoJogo(i);};box.appendChild(d);});
+  document.querySelectorAll('#dif button').forEach(b=>b.classList.toggle('sel',+b.dataset.d===dif));
+}
+document.querySelectorAll('#dif button').forEach(b=>b.onclick=()=>{dif=+b.dataset.d;montarMenu();});
+montarMenu();
+novoJogo(0);
+
+/* ---------- Loop ---------- */
+let ult=performance.now();
+function loop(now){
+  let dt=Math.min(0.1,(now-ult)/1000);ult=now;
+  if(!pausa&&S&&$('menuMapa').style.display==='none'){for(let i=0;i<vel;i++)passo(dt);}
+  if(S)desenhar();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+window.__td={S:()=>S,criarTorre,iniciarRodada,passo,novoJogo,setVel:v=>vel=v,TORRES,comprarUp};
+})();
+</script></body></html>

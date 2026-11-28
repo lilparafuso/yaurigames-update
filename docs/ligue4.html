@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Ligue 4</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#0f141b;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+a.v{position:fixed;top:8px;left:10px;color:#9ab;text-decoration:none;font-weight:700}
+h1{margin:16px 0 6px}
+canvas{background:#1d4ed8;border-radius:12px;cursor:pointer;max-width:96vw}
+button{background:#222a35;color:#fff;border:1px solid #444;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer;margin:3px}
+button.on{background:#2d6a4f;border-color:#7dffb0}
+#s{font-size:20px;min-height:28px;font-weight:700;margin:6px}
+</style></head><body>
+<a class="v" href="index.html">← Menu</a>
+<h1>🔴 Ligue 4</h1>
+<div><button id="m1">vs CPU</button><button id="m2">2 Jogadores</button><button id="d">CPU: Normal</button><button id="nv">Nova partida</button></div>
+<div id="s"></div>
+<canvas id="c" width="630" height="540"></canvas>
+<small style="color:#889;margin:8px">Clique na coluna ou use as teclas 1–7</small>
+<script src="dados/progresso.js"></script>
+<script src="shared.js"></script>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),C=7,R=6,T=90;
+let g,vez,fim,modo=1,dif=1,venc=null,anim=null;
+function novo(){g=Array.from({length:R},()=>Array(C).fill(0));vez=1;fim=false;venc=null;desenha();stat()}
+function stat(t){document.getElementById('s').textContent=t||(fim?'':(modo==1?(vez==1?'Sua vez (vermelho)':'CPU pensando…'):'Vez do '+(vez==1?'vermelho':'amarelo')))}
+function livre(g,c){for(let r=R-1;r>=0;r--)if(!g[r][c])return r;return -1}
+function checa(g,p){
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){if(g[r][c]!==p)continue;
+    for(const[dr,dc]of[[0,1],[1,0],[1,1],[1,-1]]){const cel=[];for(let k=0;k<4;k++){const rr=r+dr*k,cc=c+dc*k;if(rr<0||rr>=R||cc<0||cc>=C||g[rr][cc]!==p)break;cel.push([rr,cc])}if(cel.length===4)return cel}}
+  return null}
+function aval(g,p){let s=0;const o=3-p;
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++)for(const[dr,dc]of[[0,1],[1,0],[1,1],[1,-1]]){
+    let a=0,b=0,ok=true;for(let k=0;k<4;k++){const rr=r+dr*k,cc=c+dc*k;if(rr<0||rr>=R||cc<0||cc>=C){ok=false;break}if(g[rr][cc]===p)a++;else if(g[rr][cc]===o)b++}
+    if(!ok)continue;if(a&&!b)s+=[0,1,5,50,0][a];if(b&&!a)s-=[0,1,5,60,0][b]}
+  for(let r=0;r<R;r++)if(g[r][3]===p)s+=3;return s}
+function mm(g,prof,a,b,max,p){
+  if(checa(g,p))return 100000+prof;if(checa(g,3-p))return -100000-prof;
+  const cols=[3,2,4,1,5,0,6].filter(c=>g[0][c]===0);if(!cols.length)return 0;
+  if(prof===0)return aval(g,p);
+  if(max){let m=-1e9;for(const c of cols){const r=livre(g,c);g[r][c]=p;m=Math.max(m,mm(g,prof-1,a,b,false,p));g[r][c]=0;a=Math.max(a,m);if(a>=b)break}return m}
+  let m=1e9;for(const c of cols){const r=livre(g,c);g[r][c]=3-p;m=Math.min(m,mm(g,prof-1,a,b,true,p));g[r][c]=0;b=Math.min(b,m);if(a>=b)break}return m}
+function cpu(){
+  const cols=[0,1,2,3,4,5,6].filter(c=>g[0][c]===0);
+  if(Math.random()<[.35,.1,0][dif])return jogar(cols[Math.floor(Math.random()*cols.length)]);
+  const prof=[2,4,6][dif];let mel=-1e9,esc=[];
+  for(const c of cols){const r=livre(g,c);g[r][c]=2;const v=mm(g,prof-1,-1e9,1e9,false,2);g[r][c]=0;if(v>mel){mel=v;esc=[c]}else if(v===mel)esc.push(c)}
+  jogar(esc[Math.floor(Math.random()*esc.length)]);
+}
+function jogar(c){
+  if(fim)return;const r=livre(g,c);if(r<0)return;
+  g[r][c]=vez;Yauri.beep(vez==1?520:400,.07);
+  const w=checa(g,vez);
+  if(w){fim=true;venc=w;desenha();
+    const meu=vez==1||modo==2;stat(modo==1?(vez==1?'Você venceu! 🎉':'CPU venceu 😅'):'Jogador '+(vez==1?'vermelho':'amarelo')+' venceu!');
+    if(meu){Yauri.evento('ligue4_vitoria');Yauri.ganhar(modo==1?[15,25,45][dif]:10,15,'Ligue 4')}return}
+  if(g[0].every(x=>x)){fim=true;desenha();stat('Empate!');return}
+  vez=3-vez;desenha();stat();
+  if(modo==1&&vez==2)setTimeout(cpu,350);
+}
+function desenha(){
+  ctx.fillStyle='#1d4ed8';ctx.fillRect(0,0,630,540);
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+    ctx.beginPath();ctx.arc(c*T+45,r*T+45,36,0,7);
+    ctx.fillStyle=g[r][c]===1?'#ef4444':g[r][c]===2?'#facc15':'#0f1b3d';ctx.fill();
+    if(venc&&venc.some(x=>x[0]===r&&x[1]===c)){ctx.lineWidth=6;ctx.strokeStyle='#fff';ctx.stroke()}}
+}
+cv.onclick=e=>{const x=(e.clientX-cv.getBoundingClientRect().left)*(630/cv.clientWidth);if(modo==1&&vez==2)return;jogar(Math.floor(x/T))};
+addEventListener('keydown',e=>{if(e.key>='1'&&e.key<='7'){if(modo==1&&vez==2)return;jogar(+e.key-1)}});
+function marca(){document.getElementById('m1').classList.toggle('on',modo==1);document.getElementById('m2').classList.toggle('on',modo==2)}
+document.getElementById('m1').onclick=()=>{modo=1;marca();novo()};
+document.getElementById('m2').onclick=()=>{modo=2;marca();novo()};
+document.getElementById('d').onclick=e=>{dif=(dif+1)%3;e.target.textContent='CPU: '+['Fácil','Normal','Difícil'][dif]};
+document.getElementById('nv').onclick=novo;
+window.__l4={jogar,get g(){return g},novo};
+marca();novo();
+</script></body></html>

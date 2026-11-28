@@ -1,0 +1,55 @@
+YAURICHESS — xadrez offline com bots e treinador
+=================================================
+
+COMO ABRIR
+  Dê dois cliques em "index.html" (dentro desta pasta). Abre no navegador
+  (Chrome, Edge ou Firefox). Não precisa de internet nem de instalação.
+  Copie a pasta INTEIRA para o pendrive (não só o index.html).
+
+O QUE TEM
+  - 10 bots, de ~400 a ~3200 de Elo (Pipoca até Máximo).
+  - Treinador: dicas, nota para cada lance (Brilhante, Ótimo, Melhor, Teoria,
+    Bom, Imprecisão, Erro, Capivarada), comentários em português, alertas de
+    peça pendurada/ameaça de mate, "Desfazer e tentar de novo".
+  - Revisão da partida: gráfico de avaliação, precisão, momentos críticos.
+  - 40 problemas de tática (mate em 1, mate em 2, ganhar material).
+  - Dois jogadores no mesmo computador, relógio, desfazer, empate, desistir.
+  - Estatísticas e partidas salvas (ficam no navegador do computador).
+  O treinador NÃO usa IA de internet: ele usa o motor Stockfish para avaliar
+  as jogadas e regras simples para explicar em português.
+
+SE O MOTOR NÃO CARREGAR
+  O jogo tenta o motor rápido (WebAssembly). Se o navegador da escola bloquear,
+  ele troca sozinho para o modo compatível (JavaScript puro): funciona, mas é
+  mais lento e mais fraco. Aparece no canto superior direito. Se der erro,
+  tente outro navegador (Chrome/Edge costumam funcionar melhor).
+
+COMO FUNCIONA POR DENTRO (para quem está aprendendo)
+  Abrindo arquivos direto do pendrive (file://), o navegador não deixa um
+  Worker nem um .wasm carregar outros arquivos. Solução usada:
+    - O Stockfish está dentro de engine/sf-js.js e engine/sf-wasm.js, escritos
+      em texto (base64) para serem carregados por <script> normal.
+    - js/motor.js decodifica esse texto, cria "arquivos virtuais" (Blob) e
+      inicia o Worker. O Stockfish tem uma linha trocada (o fetch do .wasm)
+      para ler os bytes que já estão na memória.
+    - engine/sf-asm.js é o plano B (versão em JavaScript puro).
+
+PASTAS
+  index.html        a página
+  css/estilo.css    o visual
+  js/motor.js       conversa com o Stockfish
+  js/coach.js       treinador (avaliação, notas, comentários)
+  js/bots.js        os bots e como a força de cada um é ajustada
+  js/tabuleiro.js   tabuleiro, arrastar e soltar
+  js/jogo.js        a partida (lances, relógio, fim de jogo)
+  js/revisao.js     tela de revisão
+  js/taticas.js     treino de táticas  (js/puzzles.js = os problemas)
+  js/aberturas.js   nomes das aberturas
+  js/som.js         sons gerados pelo navegador
+  engine/           o Stockfish
+
+LICENÇAS / CRÉDITOS
+  - Stockfish 19 (stockfish.js, Nathan Rugg) — GPLv3. Código: github.com/nmrugg/stockfish.js
+  - chess.js (Jeff Hlywa) — licença BSD.
+  - Peças "cburnett" (Colin M.L. Burnett) — GPLv2+ / CC BY-SA 3.0.
+  Projeto independente; não usa peças, nome nem imagens de outros sites de xadrez.

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Corrida</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#111;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;user-select:none}
+a.v{position:fixed;top:8px;left:10px;color:#9ab;text-decoration:none;font-weight:700;z-index:5}
+canvas{background:#222;border-radius:8px;margin-top:34px;max-height:92vh}
+#hint{font-size:13px;color:#9ab;margin:4px}
+</style></head><body>
+<a class="v" href="index.html">← Menu</a>
+<canvas id="c" width="480" height="640"></canvas>
+<div id="hint">← → / A D: desviar · W: acelerar · S: frear · ESPAÇO: nitro ⚡</div>
+<script>window.YAURI_CHIP_POS='br'</script>
+<script src="dados/progresso.js"></script>
+<script src="shared.js"></script>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const W=480,H=640,LW=72,X0=(W-LW*4)/2,S=5,PY=500;
+const carro=Yauri.eq('carro').d.e;
+const TRAF=['🚕','🚙','🚌','🚐','🚚','🚑','🚒','🚓','🚗'];
+const K={};addEventListener('keydown',e=>{K[e.key.toLowerCase()]=1;if(e.key===' '||e.key.startsWith('Arrow'))e.preventDefault();if(est==='menu'||est==='fim'){if(e.key==='1')ini('fuga');if(e.key==='2')ini('corrida')}});addEventListener('keyup',e=>K[e.key.toLowerCase()]=0);
+const MET=3000;
+let est='menu',modo='fuga',d=0,v=0,px=laneX0(1),vx=0,vida=3,nitro=50,coins=0,traf=[],pick=[],rivais=[],inv=0,t=0,shake=0,msgT=0,msgS='',pos=0,fimInfo=null,limpo=0;
+function laneX0(i){return (W-72*4)/2+72*i+36}
+const laneX=i=>X0+LW*i+LW/2;
+function ini(m){
+  modo=m;est='jogo';escudo=0;d=0;v=40;px=laneX(1);vx=0;vida=3;nitro=50;coins=0;traf=[];pick=[];inv=0;t=0;shake=0;msgT=0;limpo=0;fimInfo=null;
+  rivais=m==='corrida'?[0,1,2].map(i=>({d:-4*(i+1),lane:i+1,v:50,base:48+Math.random()*10,e:['🏎️','🚓','🚕'][i],nome:['Zé Turbo','Dona Maria','Tio Kleber'][i],ph:Math.random()*9,fim:false})):[];
+  for(let i=1;i<10;i++)spawn(40+i*28)
+}
+function spawn(dd){
+  // regra justa: em qualquer faixa de ±30m, no máximo 2 pistas ocupadas => sempre sobra caminho livre
+  const near=traf.filter(c=>Math.abs(c.d-dd)<42),usadas=new Set(near.map(c=>c.lane));
+  let lane=Math.floor(Math.random()*4);
+  if(!usadas.has(lane)&&usadas.size>=2)lane=[...usadas][Math.floor(Math.random()*usadas.size)];
+  if(traf.some(c=>c.lane===lane&&Math.abs(c.d-dd)<16))return;
+  traf.push({d:dd,lane,v:22,e:TRAF[Math.floor(Math.random()*TRAF.length)]});
+  if(Math.random()<.35){const livres=[0,1,2,3].filter(l=>!usadas.has(l)&&l!==lane),l2=livres.length?livres[Math.floor(Math.random()*livres.length)]:lane,ty=Math.random();pick.push({d:dd+4+Math.random()*10,lane:l2,tipo:ty<.65?'moeda':ty<.9?'nitro':'escudo'})}
+}
+function aviso(s){msgS=s;msgT=1.6}
+function passo(dt){
+  t+=dt;
+  const acel=K['w']||K['arrowup'],frea=K['s']||K['arrowdown'];
+  let alvo=52+(acel?22:0)-(frea?30:0)+Math.min(14,d/400);
+  const bomba=K[' ']&&nitro>0;if(bomba){nitro=Math.max(0,nitro-28*dt);alvo+=38}else nitro=Math.min(100,nitro+3*dt);
+  v+=(alvo-v)*Math.min(1,dt*(bomba?3:1.5));
+  const dir=(K['arrowright']||K['d']?1:0)-(K['arrowleft']||K['a']?1:0);vx+=(dir*280-vx)*Math.min(1,dt*10);px=Math.max(X0+22,Math.min(X0+LW*4-22,px+vx*dt));
+  d+=v*dt;if(inv>0)inv-=dt;if(shake>0)shake-=dt;if(msgT>0)msgT-=dt;
+  traf.forEach(c=>c.d+=c.v*dt);
+  // spawn
+  const maxd=Math.max(0,...traf.map(c=>c.d),d+60);
+  let dens=Math.max(7,15-d/300);for(let k=0;k<3&&maxd<d+170;k++){const nd=Math.max(...traf.map(c=>c.d),d+60)+dens*(.6+Math.random()*.8);spawnN(nd)}
+  traf=traf.filter(c=>c.d>d-60);pick=pick.filter(p=>p.d>d-40);
+  // colisão
+  for(const c of traf){if(!c.fantasma&&Math.abs(c.d-d)<8&&Math.abs(laneX(c.lane)-px)<40){
+    if(inv<=0){if(escudo>0){escudo=0;aviso('🛡 Escudo quebrou!')}else{vida--;shake=.4;aviso('💥 BATEU!')}inv=1.5;v*=.4;Yauri.beep(120,.3,'sawtooth');limpo=0;if(vida<=0)return fim()}
+    c.fantasma=true}}
+  for(const p of pick){if(!p.got&&Math.abs(p.d-d)<8&&Math.abs(laneX(p.lane)-px)<36){p.got=1;
+    if(p.tipo==='moeda'){coins++;Yauri.beep(900,.05,'sine')}else if(p.tipo==='nitro'){nitro=Math.min(100,nitro+40);aviso('⚡ NITRO!')}else{escudo=1;aviso('🛡 Escudo!')}}}
+  pick=pick.filter(p=>!p.got);
+  // rivais
+  if(modo==='corrida'){
+    rivais.forEach(r=>{if(r.fim)return;const dif=d-r.d;r.ph+=dt;
+      r.v=r.base+Math.sin(r.ph*.7)*6+(dif>40?Math.min(10,dif/12):0)-(dif<-40?Math.min(8,-dif/14):0);r.d+=r.v*dt;
+      if(Math.random()<dt*.4)r.lane=Math.max(0,Math.min(3,r.lane+(Math.random()<.5?-1:1)));
+      const bate=traf.find(c=>c.lane===r.lane&&Math.abs(c.d-r.d)<10);if(bate)r.d-=18*dt;
+      if(r.d>=MET){r.fim=true;r.t=t}});
+    if(d>=MET){fimCorrida()}
+    pos=1+rivais.filter(r=>r.d>d).length;
+  }
+}
+let escudo=0;
+function spawnN(nd){spawn(nd)}
+function fim(){
+  est='fim';const dist=Math.floor(d);
+  if(modo==='fuga'){const c=coins*3+Math.floor(dist/100);fimInfo={tit:'💥 Fim da fuga!',l1:dist+' m percorridos · '+coins+' moedas',l2:'+'+c+' 🪙'};Yauri.ganhar(c,Math.floor(c/2),'Corrida');Yauri.recorde('corrida','🏁 Maior distância na Fuga (m)',dist);if(dist>=2000)Yauri.evento('corrida_vitoria')}
+  else{fimInfo={tit:'💥 Você bateu demais!',l1:'Eliminado antes da linha de chegada',l2:'+3 🪙'};Yauri.ganhar(3,3,'Corrida')}
+}
+function fimCorrida(){
+  est='fim';const p=1+rivais.filter(r=>r.fim).length;const prem=[0,50,30,15,5][p];
+  fimInfo={tit:p===1?'🏆 VOCÊ GANHOU!':'🏁 Chegou em '+p+'º lugar',l1:'Moedas coletadas: '+coins+' (+'+coins*2+')',l2:'+'+(prem+coins*2)+' 🪙'};
+  Yauri.ganhar(prem+coins*2,prem,'Corrida');if(p===1){Yauri.evento('corrida_vitoria');let n=+(localStorage.getItem('corrida_vit')||0)+1;localStorage.setItem('corrida_vit',n);Yauri.recorde('corridaR','🏆 Vitórias na Corrida',n)}
+}
+function emo(e,x,y,tam,rot){ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.font=tam+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(e,0,0);ctx.restore()}
+function desenha(){
+  ctx.save();if(shake>0)ctx.translate((Math.random()-.5)*8,(Math.random()-.5)*8);
+  ctx.fillStyle='#2a6b2a';ctx.fillRect(0,0,W,H);ctx.fillStyle='#333';ctx.fillRect(X0,0,LW*4,H);
+  ctx.fillStyle='#fff';ctx.fillRect(X0-4,0,4,H);ctx.fillRect(X0+LW*4,0,4,H);
+  const off=(d*S)%80;ctx.fillStyle='#ddd';for(let i=1;i<4;i++)for(let y=-80+off;y<H;y+=80)ctx.fillRect(X0+LW*i-2,y,4,40);
+  const Y=dd=>PY-(dd-d)*S;
+  if(modo==='corrida'){const yl=Y(MET);if(yl>-40&&yl<H){ctx.fillStyle='#fff';for(let i=0;i<12;i++){ctx.fillStyle=i%2?'#000':'#fff';ctx.fillRect(X0+i*(LW*4/12),yl-10,LW*4/12,10);ctx.fillStyle=i%2?'#fff':'#000';ctx.fillRect(X0+i*(LW*4/12),yl,LW*4/12,10)}}}
+  pick.forEach(p=>{const y=Y(p.d);if(y<-30||y>H+30)return;emo(p.tipo==='moeda'?'🪙':p.tipo==='nitro'?'⚡':'🛡️',laneX(p.lane),y,26,0)});
+  traf.forEach(c=>{const y=Y(c.d);if(y<-60||y>H+60)return;ctx.globalAlpha=c.fantasma?.45:1;emo(c.e,laneX(c.lane),y,46,Math.PI/2);ctx.globalAlpha=1});
+  if(modo==='corrida')rivais.forEach(r=>{const y=Y(r.d);if(y<-60||y>H+60)return;emo(r.e,laneX(r.lane),y,46,Math.PI/2);ctx.fillStyle='#ffd54f';ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.fillText(r.nome,laneX(r.lane),y-30)});
+  if(est==='jogo'||est==='fim'){ctx.globalAlpha=(inv>0&&Math.floor(t*14)%2)?.35:1;
+    emo(carro,px,PY,50,carro==='🚀'?-Math.PI/4:Math.PI/2);ctx.globalAlpha=1;if(escudo>0){ctx.strokeStyle='#4fc3f7';ctx.lineWidth=3;ctx.beginPath();ctx.arc(px,PY,34,0,7);ctx.stroke()}
+    if(K[' ']&&nitro>0&&est==='jogo')emo('🔥',px,PY+42,26,Math.PI)}
+  ctx.restore();
+  // HUD
+  ctx.fillStyle='#000a';ctx.fillRect(0,0,W,50);ctx.fillStyle='#fff';ctx.font='bold 15px sans-serif';ctx.textAlign='left';
+  ctx.fillText(Math.floor(v*3.6)+' km/h',10,20);ctx.fillText(Math.floor(d)+(modo==='corrida'?' / '+MET:'')+' m',10,40);
+  ctx.fillText('❤️'.repeat(Math.max(0,vida))+(escudo?'🛡':''),130,20);ctx.fillText('🪙 '+coins,130,40);
+  ctx.fillStyle='#444';ctx.fillRect(240,12,110,12);ctx.fillStyle=nitro>0?'#29b6f6':'#555';ctx.fillRect(240,12,110*nitro/100,12);ctx.fillStyle='#fff';ctx.font='11px sans-serif';ctx.fillText('NITRO',240,40);
+  if(modo==='corrida'&&pos){ctx.font='bold 22px sans-serif';ctx.textAlign='right';ctx.fillText(pos+'º/4',W-10,32)}
+  if(msgT>0){ctx.textAlign='center';ctx.font='bold 24px sans-serif';ctx.fillStyle='#ffd54f';ctx.fillText(msgS,W/2,120)}
+  if(est==='menu'||est==='fim')painel();
+}
+function painel(){
+  ctx.fillStyle='#000c';ctx.fillRect(40,150,W-80,330);ctx.textAlign='center';ctx.fillStyle='#fff';
+  if(est==='menu'){ctx.font='bold 34px sans-serif';ctx.fillText('🏁 CORRIDA',W/2,205);ctx.font='16px sans-serif';
+    ctx.fillText('Seu carro: '+carro,W/2,240);ctx.fillStyle='#7dffb0';ctx.font='bold 20px sans-serif';ctx.fillText('[1] Fuga no trânsito',W/2,300);ctx.font='13px sans-serif';ctx.fillStyle='#ccc';ctx.fillText('Sem fim: desvie, pegue moedas, bata o recorde',W/2,322);
+    ctx.fillStyle='#ffd54f';ctx.font='bold 20px sans-serif';ctx.fillText('[2] Corrida 3000 m',W/2,375);ctx.font='13px sans-serif';ctx.fillStyle='#ccc';ctx.fillText('Contra 3 rivais — chegue em 1º!',W/2,397);ctx.fillText('(ou clique nos botões abaixo)',W/2,440)}
+  else{ctx.font='bold 30px sans-serif';ctx.fillText(fimInfo.tit,W/2,210);ctx.font='16px sans-serif';ctx.fillText(fimInfo.l1,W/2,260);ctx.font='bold 26px sans-serif';ctx.fillStyle='#ffd54f';ctx.fillText(fimInfo.l2,W/2,310);ctx.fillStyle='#7dffb0';ctx.font='bold 17px sans-serif';ctx.fillText('[1] Fuga   [2] Corrida',W/2,380);ctx.fillStyle='#ccc';ctx.font='13px sans-serif';ctx.fillText('(ou clique nos botões abaixo)',W/2,440)}
+  ctx.fillStyle='#2d6a4f';ctx.fillRect(70,448-8,160,26);ctx.fillRect(250,448-8,160,26);ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';ctx.fillText('Fuga',150,445);ctx.fillText('Corrida',330,445);
+}
+cv.addEventListener('click',e=>{if(est==='jogo')return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(y>430&&y<474){if(x>70&&x<230)ini('fuga');else if(x>250&&x<410)ini('corrida')}});
+let ult=performance.now();
+function loop(n){const dt=Math.min(.05,(n-ult)/1000);ult=n;if(est==='jogo')passo(dt);desenha();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+window.__cor={get traf(){return traf},set vida(x){vida=x},ini,K,get est(){return est},get d(){return d},get vida(){return vida},get pos(){return pos},get coins(){return coins},passo,teleporta:x=>{d=x;rivais.forEach(r=>r.d=x-100)}};
+</script></body></html>

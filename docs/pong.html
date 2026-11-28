@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Pong</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#0b0e13;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+a.v{position:fixed;top:8px;left:10px;color:#9ab;text-decoration:none;font-weight:700}
+h1{margin:14px 0 4px}
+canvas{background:#000;border:2px solid #333;border-radius:8px;max-width:96vw}
+#ui{display:flex;gap:8px;margin:8px;flex-wrap:wrap;justify-content:center}
+button,label{background:#222a35;color:#fff;border:1px solid #444;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer;font-size:14px}
+button.on{background:#2d6a4f;border-color:#7dffb0}
+small{color:#889;margin-bottom:10px}
+</style></head><body>
+<a class="v" href="index.html">← Menu</a>
+<h1>🏓 Pong</h1>
+<div id="ui">
+ <button id="m1">1 Jogador (vs CPU)</button><button id="m2">2 Jogadores</button>
+ <button id="pw">Power-ups: OFF</button>
+ <button id="dif">CPU: Normal</button>
+ <button id="ini">▶ Iniciar</button>
+</div>
+<canvas id="c" width="800" height="500"></canvas>
+<small>Jogador 1: W / S &nbsp; · &nbsp; Jogador 2: ↑ / ↓ &nbsp; · &nbsp; Espaço pausa &nbsp; · &nbsp; Primeiro a 7 vence</small>
+<script src="dados/progresso.js"></script>
+<script src="shared.js"></script>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=800,H=500;
+let modo=1,poder=false,dif=1,rodando=false,pausa=false;
+const skin=()=>Yauri.eq('pong').d;
+const teclas={};
+let A,B,bola,placar,pus,msg='Escolha o modo e aperte Iniciar',tPU=0,fim=false;
+function novoJogo(){
+  A={x:20,y:H/2-45,w:12,h:90,v:0,boost:0};B={x:W-32,y:H/2-45,w:12,h:90,v:0,boost:0};
+  placar=[0,0];pus=[];tPU=6;fim=false;saque(Math.random()<.5?1:-1);
+}
+function saque(d){bola={x:W/2,y:H/2,vx:5*d,vy:(Math.random()*4-2),r:8,vel:5}}
+function resetaPad(p){p.h=90}
+document.getElementById('m1').onclick=()=>{modo=1;marca()};
+document.getElementById('m2').onclick=()=>{modo=2;marca()};
+document.getElementById('pw').onclick=e=>{poder=!poder;e.target.textContent='Power-ups: '+(poder?'ON':'OFF')};
+document.getElementById('dif').onclick=e=>{dif=(dif+1)%3;e.target.textContent='CPU: '+['Fácil','Normal','Difícil'][dif]};
+function marca(){document.getElementById('m1').classList.toggle('on',modo==1);document.getElementById('m2').classList.toggle('on',modo==2)}
+document.getElementById('ini').onclick=()=>{novoJogo();rodando=true;pausa=false;msg='';document.getElementById('ini').blur()};
+marca();
+addEventListener('keydown',e=>{teclas[e.key.toLowerCase()]=true;if(['arrowup','arrowdown',' '].includes(e.key.toLowerCase()))e.preventDefault();if(e.key===' '&&rodando&&!fim)pausa=!pausa});
+addEventListener('keyup',e=>teclas[e.key.toLowerCase()]=false);
+
+function mover(p,cima,baixo){
+  const sp=p.boost>0?9:6;
+  if(cima)p.y-=sp;if(baixo)p.y+=sp;
+  p.y=Math.max(0,Math.min(H-p.h,p.y));
+}
+function cpu(){
+  const alvo=bola.vx>0?bola.y:H/2;const c=B.y+B.h/2;
+  const vel=[3.2,4.8,6.5][dif],erro=[40,18,4][dif];
+  const alvoE=alvo+(Math.sin(Date.now()/400)*erro);
+  if(Math.abs(alvoE-c)>8){B.y+=(alvoE>c?1:-1)*vel}
+  B.y=Math.max(0,Math.min(H-B.h,B.y));
+}
+function pontuar(quem){
+  placar[quem]++;
+  if(quem==0||modo==2)Yauri.evento('pong_pontos',1);
+  Yauri.beep(quem?300:600,.15);
+  if(placar[quem]>=7){
+    fim=true;rodando=false;
+    const venceu=quem==0||modo==2;
+    msg=(modo==2?(quem==0?'Jogador 1':'Jogador 2')+' venceu!':quem==0?'Você venceu! 🎉':'CPU venceu 😅');
+    if(modo==1&&quem==0)Yauri.ganhar([15,30,50][dif],20,'Pong vs CPU');
+    else if(modo==2)Yauri.ganhar(15,15,'Pong 2P');
+  }else saque(quem?1:-1);
+}
+function passo(){
+  if(!rodando||pausa)return;
+  mover(A,teclas['w'],teclas['s']);
+  if(modo==2)mover(B,teclas['arrowup'],teclas['arrowdown']);else cpu();
+  A.boost>0&&A.boost--;B.boost>0&&B.boost--;
+  bola.x+=bola.vx;bola.y+=bola.vy;
+  if(bola.y<bola.r||bola.y>H-bola.r){bola.vy*=-1;bola.y=Math.max(bola.r,Math.min(H-bola.r,bola.y));Yauri.beep(220,.04)}
+  for(const p of[A,B]){
+    if(bola.x+bola.r>p.x&&bola.x-bola.r<p.x+p.w&&bola.y>p.y&&bola.y<p.y+p.h){
+      const dir=p===A?1:-1;
+      const rel=(bola.y-(p.y+p.h/2))/(p.h/2);
+      bola.vel=Math.min(13,bola.vel+.4);
+      bola.vx=dir*bola.vel*Math.cos(rel*.9);bola.vy=bola.vel*Math.sin(rel*.9);
+      bola.x=p===A?p.x+p.w+bola.r:p.x-bola.r;Yauri.beep(440,.05);
+    }
+  }
+  if(bola.x<-20)pontuar(1);else if(bola.x>W+20)pontuar(0);
+  if(poder){
+    tPU-=1/60;
+    if(tPU<=0&&pus.length<2){tPU=7;pus.push({x:200+Math.random()*400,y:60+Math.random()*380,t:['grande','rapido','encolhe'][Math.floor(Math.random()*3)],vida:600})}
+    for(const p of pus){p.vida--;
+      if(Math.hypot(bola.x-p.x,bola.y-p.y)<24){
+        const ult=bola.vx>0?A:B,outro=ult===A?B:A;
+        if(p.t==='grande'){ult.h=130;setTimeout(()=>ult.h=90,7000)}
+        else if(p.t==='rapido'){ult.boost=360}
+        else{outro.h=55;setTimeout(()=>outro.h=90,7000)}
+        p.vida=0;Yauri.beep(800,.12,'sine');
+      }}
+    pus=pus.filter(p=>p.vida>0);
+  }
+}
+function desenhar(){
+  const s=skin();
+  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='#333';ctx.setLineDash([10,12]);ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(W/2,H);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=s.a;ctx.fillRect(A.x,A.y,A.w,A.h);
+  ctx.fillStyle=s.b;ctx.fillRect(B.x,B.y,B.w,B.h);
+  if(bola){
+    if(s.emoji){ctx.font='24px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(s.emoji,bola.x,bola.y)}
+    else{ctx.fillStyle=s.bola;ctx.beginPath();ctx.arc(bola.x,bola.y,bola.r,0,7);ctx.fill()}
+  }
+  for(const p of pus){ctx.font='22px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText({grande:'⬆️',rapido:'⚡',encolhe:'⬇️'}[p.t],p.x,p.y)}
+  ctx.fillStyle='#fff';ctx.font='bold 48px system-ui';ctx.textAlign='center';ctx.textBaseline='alphabetic';
+  if(placar){ctx.fillText(placar[0],W/2-60,60);ctx.fillText(placar[1],W/2+60,60)}
+  if(pausa){ctx.font='bold 40px system-ui';ctx.fillText('PAUSADO',W/2,H/2)}
+  if(msg){ctx.font='bold 30px system-ui';ctx.fillStyle='#ffd700';ctx.fillText(msg,W/2,H/2+10)}
+}
+setInterval(()=>{passo();desenhar()},1000/60);
+window.__pong={passo,get st(){return{placar,bola,rodando}},novoJogo,A:()=>A,B:()=>B};
+novoJogo();desenhar();
+</script></body></html>

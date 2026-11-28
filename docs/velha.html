@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Jogo da Velha</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#0f141b;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+a.v{position:fixed;top:8px;left:10px;color:#9ab;text-decoration:none;font-weight:700}
+h1{margin:16px 0 6px}
+#t{display:grid;grid-template-columns:repeat(3,110px);gap:8px;margin:12px}
+.c{width:110px;height:110px;background:#1c2430;border-radius:12px;font-size:64px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:900}
+.c:hover{background:#26303f}.c.x{color:#ff6b6b}.c.o{color:#4dc3ff}.c.w{background:#2d6a4f}
+button{background:#222a35;color:#fff;border:1px solid #444;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer;margin:3px}
+button.on{background:#2d6a4f;border-color:#7dffb0}
+#s{font-size:20px;min-height:28px;font-weight:700}
+</style></head><body>
+<a class="v" href="index.html">← Menu</a>
+<h1>⭕ Jogo da Velha</h1>
+<div><button id="m1">vs CPU</button><button id="m2">2 Jogadores</button><button id="nv">Nova partida</button></div>
+<div id="s"></div><div id="t"></div>
+<div id="pl" style="color:#9ab"></div>
+<script src="dados/progresso.js"></script>
+<script src="shared.js"></script>
+<script>
+let b,vez,fim,modo=1,pl=[0,0,0];
+const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function venc(b){for(const l of L)if(b[l[0]]&&b[l[0]]===b[l[1]]&&b[l[0]]===b[l[2]])return l;return null}
+function novo(){b=Array(9).fill('');vez='X';fim=false;desenha()}
+function minimax(b,j){const w=venc(b);if(w)return b[w[0]]==='O'?10:-10;if(b.every(x=>x))return 0;
+  let melhor=j==='O'?-99:99;for(let i=0;i<9;i++)if(!b[i]){b[i]=j;const v=minimax(b,j==='O'?'X':'O');b[i]='';melhor=j==='O'?Math.max(melhor,v):Math.min(melhor,v)}return melhor}
+function cpu(){
+  let m=[],melhor=-99;
+  for(let i=0;i<9;i++)if(!b[i]){b[i]='O';const v=minimax(b,'X');b[i]='';if(v>melhor){melhor=v;m=[i]}else if(v===melhor)m.push(i)}
+  // 25% de chance de errar para dar chance ao jogador
+  const livres=b.map((x,i)=>x?-1:i).filter(i=>i>=0);
+  jogar(Math.random()<.2?livres[Math.floor(Math.random()*livres.length)]:m[Math.floor(Math.random()*m.length)]);
+}
+function jogar(i){
+  if(fim||b[i])return;b[i]=vez;Yauri.beep(vez==='X'?500:380,.07);
+  const w=venc(b);
+  if(w){fim=true;pl[vez==='X'?0:1]++;desenha(w);
+    if(vez==='X'||modo==2){Yauri.evento('velha_vitoria');Yauri.ganhar(modo==1?20:10,10,'Jogo da Velha')}return}
+  if(b.every(x=>x)){fim=true;pl[2]++;desenha();return}
+  vez=vez==='X'?'O':'X';desenha();
+  if(modo==1&&vez==='O'&&!fim)setTimeout(cpu,300);
+}
+function desenha(w){
+  const t=document.getElementById('t');t.innerHTML='';
+  b.forEach((v,i)=>{const d=document.createElement('div');d.className='c '+v.toLowerCase()+(w&&w.includes(i)?' w':'');d.textContent=v;d.onclick=()=>{if(modo==1&&vez==='O')return;jogar(i)};t.appendChild(d)});
+  document.getElementById('s').textContent=fim?(w?(modo==1?(vez==='X'?'Você venceu! 🎉':'CPU venceu 😅'):'Jogador '+vez+' venceu!'):'Empate!'):'Vez de '+vez;
+  document.getElementById('pl').textContent='X: '+pl[0]+' · O: '+pl[1]+' · Empates: '+pl[2];
+  document.getElementById('m1').classList.toggle('on',modo==1);document.getElementById('m2').classList.toggle('on',modo==2);
+}
+document.getElementById('m1').onclick=()=>{modo=1;pl=[0,0,0];novo()};
+document.getElementById('m2').onclick=()=>{modo=2;pl=[0,0,0];novo()};
+document.getElementById('nv').onclick=novo;
+window.__velha={jogar,get b(){return b},novo};
+novo();
+</script></body></html>

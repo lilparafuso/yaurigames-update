@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>2048</title>
+<style>
+body{margin:0;background:#faf8ef;color:#776e65;font-family:sans-serif;text-align:center}
+#g{display:grid;grid-template-columns:repeat(4,90px);gap:10px;background:#bbada0;padding:10px;border-radius:8px;width:fit-content;margin:10px auto}
+.t{width:90px;height:90px;border-radius:5px;background:#cdc1b4;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:bold}
+button{padding:8px 16px;font-size:16px;cursor:pointer}
+</style></head><body>
+<h2>2048 — Pontos: <span id="s">0</span></h2>
+<div id="g"></div>
+<p id="m">Setas ou WASD para mover</p>
+<button onclick="init()">Novo jogo</button> <a href="index.html">Menu</a>
+<script src="dados/progresso.js"></script>
+<script src="shared.js"></script>
+<script>
+const col={0:'#cdc1b4',2:'#eee4da',4:'#ede0c8',8:'#f2b179',16:'#f59563',32:'#f67c5f',64:'#f65e3b',128:'#edcf72',256:'#edcc61',512:'#edc850',1024:'#edc53f',2048:'#edc22e'};
+let b,score,pago=0,maxB=0;
+function init(){pago=0;maxB=0;b=Array.from({length:4},()=>[0,0,0,0]);score=0;add();add();draw();document.getElementById('m').textContent='Setas ou WASD para mover'}
+function add(){const e=[];b.forEach((r,i)=>r.forEach((v,j)=>{if(!v)e.push([i,j])}));if(!e.length)return;const[p,q]=e[Math.floor(Math.random()*e.length)];b[p][q]=Math.random()<.9?2:4}
+function draw(){
+  const g=document.getElementById('g');g.innerHTML='';
+  b.forEach(r=>r.forEach(v=>{const d=document.createElement('div');d.className='t';d.textContent=v||'';d.style.background=col[v]||'#3c3a32';d.style.color=v>4?'#fff':'#776e65';if(v>=1000)d.style.fontSize='24px';g.appendChild(d)}));
+  document.getElementById('s').textContent=score;
+}
+function slide(r){
+  let a=r.filter(v=>v),o=[];
+  for(let i=0;i<a.length;i++){if(a[i]==a[i+1]){a[i]*=2;score+=a[i];a.splice(i+1,1)}o.push(a[i])}
+  while(o.length<4)o.push(0);return o;
+}
+function move(d){
+  const old=JSON.stringify(b);
+  const rot=m=>m[0].map((_,i)=>m.map(r=>r[i]).reverse()); // 90° horário
+  let times={left:0,up:3,right:2,down:1}[d];
+  for(let i=0;i<times;i++)b=rot(b);
+  b=b.map(slide);
+  for(let i=0;i<(4-times)%4;i++)b=rot(b);
+  if(JSON.stringify(b)!=old){add();draw();check()}
+}
+function check(){
+  if(score>0)Yauri.recorde('2048','🔢 2048',score);const mx=Math.max(...b.flat());if(mx>maxB){maxB=mx;Yauri.evento('2048_bloco',mx);if(mx>=128&&mx>pago){const rec={128:5,256:10,512:20,1024:40,2048:100}[mx];if(rec){Yauri.ganhar(rec,rec,'bloco '+mx)}pago=mx}}
+  Yauri.beep(300+Math.log2(mx||2)*40,.04);
+  if(b.some(r=>r.includes(2048)))document.getElementById('m').textContent='🎉 Você chegou no 2048! Pode continuar.';
+  const full=b.every(r=>r.every(v=>v));
+  if(full){let can=false;for(let i=0;i<4;i++)for(let j=0;j<4;j++){if((j<3&&b[i][j]==b[i][j+1])||(i<3&&b[i][j]==b[i+1][j]))can=true}
+    if(!can)document.getElementById('m').textContent='Fim de jogo! Clique em Novo jogo.'}
+}
+addEventListener('keydown',e=>{
+  const m={arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowup:'up',w:'up',arrowdown:'down',s:'down'}[e.key.toLowerCase()];
+  if(m){e.preventDefault();move(m)}
+});
+init();
+</script></body></html>

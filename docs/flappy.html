@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Flappy</title>
+<style>
+body{margin:0;background:#111;color:#eee;font-family:sans-serif;text-align:center}
+canvas{background:#70c5ce;border:3px solid #fc0;margin-top:10px}
+a{color:#fc0}
+</style></head><body>
+<h2>🐤 Flappy — Recorde: <span id="b">0</span></h2>
+<canvas id="c" width="320" height="480"></canvas>
+<p>Espaço, seta ↑ ou clique para pular • <a href="index.html">Menu</a></p>
+<script src="dados/progresso.js"></script>
+<script src="shared.js"></script>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+let y,vy,pipes,score,over,started,best=0,frame;
+try{best=+localStorage.getItem('flappyBest')||0}catch(e){}
+document.getElementById('b').textContent=best;
+function reset(){y=220;vy=0;pipes=[];score=0;over=false;started=false;frame=0}
+function flap(){if(over){reset();return}started=true;vy=-6.2;Yauri.beep(520,.04)}
+function update(){
+  if(!started||over)return;
+  frame++;vy+=.35;y+=vy;
+  if(frame%90==1)pipes.push({x:330,gap:110+Math.random()*(480-220-110)+0,top:0,passed:false});
+  pipes.forEach(p=>{p.x-=2.2;p.top=p.gap});
+  pipes=pipes.filter(p=>p.x>-60);
+  pipes.forEach(p=>{
+    if(!p.passed&&p.x+50<80){p.passed=true;score++;Yauri.evento('flappy_pontos',score);Yauri.beep(800,.05)}
+    if(80+14>p.x&&80-14<p.x+50&&(y-14<p.top-55||y+14>p.top+55))over=true;
+  });
+  if(y>480-14||y<-20)over=true;
+  if(over){Yauri.beep(130,.3,'sawtooth');if(score>=1)Yauri.recorde('flappy','🐤 Flappy',score);if(score>=3)Yauri.ganhar(Math.floor(score/2),score,'Flappy')}
+  if(over&&score>best){best=score;document.getElementById('b').textContent=best;try{localStorage.setItem('flappyBest',best)}catch(e){}}
+}
+function draw(){
+  x.fillStyle='#70c5ce';x.fillRect(0,0,320,480);
+  x.fillStyle='#4a2';pipes.forEach(p=>{x.fillRect(p.x,0,50,p.top-55);x.fillRect(p.x,p.top+55,50,480)});
+  const av=Yauri.eq('avatar').d.e;x.font='30px serif';x.textAlign='center';x.textBaseline='middle';x.fillText(av,80,y);x.textBaseline='alphabetic';
+  x.fillStyle='#fff';x.font='bold 36px sans-serif';x.textAlign='center';x.fillText(score,160,50);
+  if(!started){x.font='18px sans-serif';x.fillText('Aperte espaço para começar',160,300)}
+  if(over){x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,0,320,480);x.fillStyle='#fff';x.font='28px sans-serif';x.fillText('Game Over',160,230);x.font='16px sans-serif';x.fillText('Espaço para tentar de novo',160,260)}
+}
+function loop(){update();draw();requestAnimationFrame(loop)}
+addEventListener('keydown',e=>{if(e.key==' '||e.key=='ArrowUp'||e.key.toLowerCase()=='w'){e.preventDefault();flap()}});
+cv.addEventListener('mousedown',flap);
+reset();loop();
+</script></body></html>

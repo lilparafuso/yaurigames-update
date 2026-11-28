@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YauriChess</title>
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body class="tema-verde">
+<script>window.YAURI_SEM_CHIP=true;</script>
+<script src="../dados/progresso.js"></script>
+<script src="../shared.js"></script>
+
+<header class="topo">
+  <div class="logo">♞ Yauri<span>Chess</span></div>
+  <nav id="nav">
+    <button data-tela="jogar" class="ativo">Jogar</button>
+    <button data-tela="taticas">Táticas</button>
+    <button data-tela="revisao">Revisão</button>
+    <button id="btn-stats">Estatísticas</button>
+    <button id="btn-config">⚙ Configurações</button>
+  </nav>
+  <div class="motor-status" id="motor-status">Carregando motor…</div>
+</header>
+
+<main>
+  <!-- ====== ESCOLHA DO ADVERSÁRIO ====== -->
+  <section id="tela-jogar" class="tela ativa">
+    <h1 class="titulo-tela">Jogar contra o computador</h1>
+    <p class="sub">Escolha um adversário. Funciona 100% offline.</p>
+    <div class="grade-bots" id="grade-bots"></div>
+    <div class="atalhos">
+      <button class="btn" id="btn-continuar" style="display:none">▶ Continuar partida salva</button>
+      <button class="btn" id="btn-local">👥 Dois jogadores (no mesmo computador)</button>
+    </div>
+  </section>
+
+  <!-- ====== PARTIDA ====== -->
+  <section id="tela-jogo" class="tela">
+    <div class="jogo">
+      <div class="col-aval" id="aval"><div class="branco"></div><div class="valor alto" id="aval-alto"></div><div class="valor baixo" id="aval-baixo"></div></div>
+      <div class="col-tab">
+        <div class="jogador" id="jog-topo"></div>
+        <div id="tabuleiro"></div>
+        <div class="jogador" id="jog-baixo"></div>
+      </div>
+      <div class="painel">
+        <div class="info-abertura" id="abertura">&nbsp;</div>
+        <div class="lances" id="lances"></div>
+        <div class="coach" id="coach">
+          <div class="coach-topo">🧠 Treinador
+            <label><input type="checkbox" id="chk-coach"> ligado</label>
+          </div>
+          <div class="situacao" id="situacao"></div>
+          <div class="coach-msgs" id="coach-msgs"></div>
+        </div>
+        <div class="botoes">
+          <button class="btn" id="b-dica">💡 Dica</button>
+          <button class="btn" id="b-desfazer">↩ Desfazer</button>
+          <button class="btn" id="b-desenhar" title="Desenhar setas (ou botão direito no PC)">✏️ Desenhar</button>
+          <button class="btn" id="b-virar">🔄 Virar</button>
+          <button class="btn" id="b-empate">½ Empate</button>
+          <button class="btn" id="b-desistir">🏳 Desistir</button>
+          <button class="btn" id="b-menu">☰ Menu</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== TÁTICAS ====== -->
+  <section id="tela-taticas" class="tela">
+    <div class="taticas">
+      <div class="col-tab"><div id="tab-tatica"></div></div>
+      <div class="painel">
+        <div class="tema" id="t-tema">Táticas</div>
+        <div class="vez" id="t-vez"></div>
+        <div class="feedback" id="t-feedback">&nbsp;</div>
+        <div class="situacao" id="t-prog"></div>
+        <div class="botoes">
+          <button class="btn" id="t-dica">💡 Dica</button>
+          <button class="btn" id="t-solucao">👁 Solução</button>
+          <button class="btn verde" id="t-prox">Próximo ▶</button>
+        </div>
+        <div class="situacao">Resolva os problemas: encontre o melhor lance para o lado que joga.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== REVISÃO ====== -->
+  <section id="tela-revisao" class="tela">
+    <div id="rev-lista">
+      <h1 class="titulo-tela">Revisão de partidas</h1>
+      <p class="sub">Suas últimas partidas ficam salvas aqui para você revisar com o treinador.</p>
+      <div class="lista-hist" id="hist"></div>
+    </div>
+    <div id="rev-detalhe" style="display:none">
+      <div class="revisao">
+        <div class="col-aval" id="r-aval"><div class="branco"></div><div class="valor alto" id="r-aval-alto"></div><div class="valor baixo" id="r-aval-baixo"></div></div>
+        <div class="col-tab">
+          <div class="jogador" id="r-jog-topo"></div>
+          <div id="r-tabuleiro"></div>
+          <div class="jogador" id="r-jog-baixo"></div>
+        </div>
+        <div class="painel">
+          <div class="precisao" id="r-prec"></div>
+          <canvas class="grafico" id="r-grafico" width="800" height="180"></canvas>
+          <div class="nav-rev">
+            <button class="btn pequeno" id="r-ini">⏮</button>
+            <button class="btn pequeno" id="r-ant">◀</button>
+            <button class="btn pequeno" id="r-prox">▶</button>
+            <button class="btn pequeno" id="r-fim">⏭</button>
+            <button class="btn pequeno" id="r-virar">🔄</button>
+            <button class="btn pequeno" id="r-sair">✕ Fechar</button>
+          </div>
+          <div class="msg" id="r-comentario">Use as setas ◀ ▶ do teclado para navegar.</div>
+          <div class="lances" id="r-lances" style="max-height:200px"></div>
+          <table class="tabela-classes" id="r-classes"></table>
+          <div id="r-momentos"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ====== MODAIS ====== -->
+<div class="modal-fundo" id="m-nova">
+  <div class="modal">
+    <h2 id="mn-titulo">Nova partida</h2>
+    <div class="linha-op"><span>Jogar com</span>
+      <div class="opcoes" id="mn-cor">
+        <button data-v="w" class="sel">⬜ Brancas</button><button data-v="b">⬛ Pretas</button><button data-v="r">🎲 Aleatório</button>
+      </div></div>
+    <div class="linha-op"><span>Controle de tempo</span>
+      <div class="opcoes" id="mn-tempo">
+        <button data-v="0" class="sel">Sem relógio</button><button data-v="5+0">5 min</button><button data-v="10+0">10 min</button><button data-v="15+10">15 | 10</button>
+      </div></div>
+    <div class="linha-op" id="mn-linha-coach"><label class="chk"><input type="checkbox" id="mn-coach" checked> 🧠 Treinador ligado (dicas e comentários)</label></div>
+    <div class="rodape"><button class="btn" id="mn-cancelar">Cancelar</button><button class="btn verde" id="mn-jogar">Jogar</button></div>
+  </div>
+</div>
+
+<div class="modal-fundo" id="m-config">
+  <div class="modal">
+    <h2>⚙ Configurações</h2>
+    <div class="linha-op"><span>Cores do tabuleiro</span>
+      <div class="opcoes" id="c-tema"><button data-v="verde">Verde</button><button data-v="marrom">Marrom</button><button data-v="azul">Azul</button><button data-v="roxo" id="t-roxo" style="display:none">Roxo 💜</button><button data-v="dourado" id="t-ouro" style="display:none">Dourado 👑</button></div></div>
+    <div class="linha-op"><label class="chk"><input type="checkbox" id="c-som"> 🔊 Sons</label></div>
+    <div class="linha-op"><label class="chk"><input type="checkbox" id="c-voz"> 🗣️ Voz do treinador</label></div>
+    <div class="linha-op"><span>Voz (no Edge aparecem vozes "Natural", bem humanas)</span> <select id="c-vozsel"></select></div>
+    <div class="linha-op"><label class="chk"><input type="checkbox" id="c-legais"> Mostrar lances possíveis (bolinhas)</label></div>
+    <div class="linha-op"><label class="chk"><input type="checkbox" id="c-aval"> Mostrar barra de avaliação (com treinador)</label></div>
+    <div class="linha-op"><label class="chk"><input type="checkbox" id="c-coach"> Treinador ligado por padrão</label></div>
+    <div class="linha-op"><span>Dicas por partida</span>
+      <div class="opcoes" id="c-dicas"><button data-v="0">Nenhuma</button><button data-v="3">3</button><button data-v="5">5</button><button data-v="99">Ilimitadas</button></div></div>
+    <div class="linha-op"><span>Profundidade da análise (maior = mais preciso, mais lento)</span>
+      <div class="opcoes" id="c-prof"><button data-v="10">Rápida</button><button data-v="12">Normal</button><button data-v="15">Profunda</button></div></div>
+    <div class="rodape"><button class="btn" id="c-limpar">Apagar dados salvos</button><button class="btn verde" id="c-ok">Pronto</button></div>
+  </div>
+</div>
+
+<div class="modal-fundo" id="m-fim">
+  <div class="modal">
+    <div class="resultado-grande" id="f-titulo"></div>
+    <div class="resultado-sub" id="f-sub"></div>
+    <div class="rodape" style="justify-content:center">
+      <button class="btn" id="f-fechar">Ver tabuleiro</button>
+      <button class="btn" id="f-revisar">📊 Revisar partida</button>
+      <button class="btn verde" id="f-nova">Nova partida</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-fundo" id="m-confirma">
+  <div class="modal">
+    <h2 id="mc-titulo">Tem certeza?</h2>
+    <p id="mc-texto"></p>
+    <div class="rodape"><button class="btn" id="mc-nao">Não</button><button class="btn verde" id="mc-sim">Sim</button></div>
+  </div>
+</div>
+
+<div class="modal-fundo" id="m-stats">
+  <div class="modal">
+    <h2>📈 Estatísticas</h2>
+    <div id="stats-corpo"></div>
+    <div class="rodape"><button class="btn verde" id="s-ok">Fechar</button></div>
+  </div>
+</div>
+
+<!-- Bibliotecas e código (tudo local, nada da internet) -->
+<script src="js/pecas.js"></script>
+<script src="js/chess.min.js"></script>
+<script src="js/aberturas.js"></script>
+<script src="js/puzzles.js"></script>
+<script src="engine/sf-js.js"></script>
+<script src="engine/sf-wasm.js"></script>
+<script src="js/motor.js"></script>
+<script src="js/som.js"></script>
+<script src="js/bots.js"></script>
+<script src="js/coach.js"></script>
+<script src="js/tabuleiro.js"></script>
+<script src="js/app.js"></script>
+<script src="js/jogo.js"></script>
+<script src="js/revisao.js"></script>
+<script src="js/taticas.js"></script>
+</body>
+</html>

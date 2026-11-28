@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Jogo da Memória</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#0f141b;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+a.v{position:fixed;top:8px;left:10px;color:#9ab;text-decoration:none;font-weight:700}
+h1{margin:16px 0 6px}
+#t{display:grid;gap:8px;margin:12px}
+.c{width:84px;height:84px;background:#2a3a58;border-radius:10px;font-size:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .2s;user-select:none}
+.c.a{background:#1f2937;transform:rotateY(0)}.c.ok{background:#2d6a4f}
+button{background:#222a35;color:#fff;border:1px solid #444;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer;margin:3px}
+button.on{background:#2d6a4f;border-color:#7dffb0}
+#s{font-size:18px;font-weight:700;margin:6px}
+</style></head><body>
+<a class="v" href="index.html">← Menu</a>
+<h1>🃏 Jogo da Memória</h1>
+<div><button data-n="6">Fácil (12)</button><button data-n="8" class="on">Médio (16)</button><button data-n="12">Difícil (24)</button></div>
+<div id="s"></div><div id="t"></div>
+<script src="dados/progresso.js"></script>
+<script src="shared.js"></script>
+<script>
+const EMO=['🧀','🐍','🏓','♞','🟢','🧱','🐤','👑','🚀','⚔️','🐱','⭐','💣','🦖','👾','🎓'];
+let n=8,cartas,aberta=[],trava=false,jog,acertos,t0,timer;
+function novo(){
+  const em=EMO.slice().sort(()=>Math.random()-.5).slice(0,n);
+  cartas=em.concat(em).sort(()=>Math.random()-.5).map(e=>({e,s:0}));
+  aberta=[];trava=false;jog=0;acertos=0;t0=Date.now();clearInterval(timer);timer=setInterval(stat,500);
+  const t=document.getElementById('t');t.style.gridTemplateColumns='repeat('+(n==6?4:n==8?4:6)+',84px)';desenha();stat();
+}
+function stat(){document.getElementById('s').textContent='Jogadas: '+jog+' · Pares: '+acertos+'/'+n+' · '+Math.floor((Date.now()-t0)/1000)+'s'}
+function desenha(){
+  const t=document.getElementById('t');t.innerHTML='';
+  cartas.forEach((c,i)=>{const d=document.createElement('div');d.className='c'+(c.s?' a':'')+(c.s==2?' ok':'');d.textContent=c.s?c.e:'❓';d.onclick=()=>virar(i);t.appendChild(d)});
+}
+function virar(i){
+  if(trava||cartas[i].s)return;cartas[i].s=1;aberta.push(i);Yauri.beep(500,.05);desenha();
+  if(aberta.length==2){
+    jog++;trava=true;const[a,b]=aberta;
+    if(cartas[a].e===cartas[b].e){cartas[a].s=cartas[b].s=2;acertos++;aberta=[];trava=false;Yauri.beep(800,.1,'sine');desenha();
+      if(acertos==n){clearInterval(timer);const seg=Math.floor((Date.now()-t0)/1000);
+        Yauri.evento('memoria_vitoria');Yauri.recorde('memoria','🃏 Memória (jogadas)',jog,true);Yauri.ganhar(Math.max(10,n*3-Math.floor(jog/2)),15,'Memória');
+        document.getElementById('s').textContent='Venceu em '+jog+' jogadas e '+seg+'s! 🎉'}}
+    else setTimeout(()=>{cartas[a].s=cartas[b].s=0;aberta=[];trava=false;desenha()},700);
+  }
+  stat();
+}
+document.querySelectorAll('button[data-n]').forEach(b=>b.onclick=()=>{n=+b.dataset.n;document.querySelectorAll('button[data-n]').forEach(x=>x.classList.toggle('on',x===b));novo()});
+window.__mem={virar,get cartas(){return cartas}};
+novo();
+</script></body></html>

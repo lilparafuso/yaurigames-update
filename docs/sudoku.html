@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Sudoku</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#0f141b;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;user-select:none}
+a.v{position:fixed;top:8px;left:10px;color:#9ab;text-decoration:none;font-weight:700}
+h1{margin:12px 0 4px}
+#g{display:grid;grid-template-columns:repeat(9,46px);border:3px solid #cbd5e1;margin:8px;background:#cbd5e1;gap:1px}
+.c{width:46px;height:46px;background:#1c2430;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;cursor:pointer;position:relative}
+.c:nth-child(3n):not(:nth-child(9n)){border-right:2px solid #cbd5e1}
+.c.b{border-bottom:2px solid #cbd5e1}
+.c.dado{color:#e2e8f0;background:#222c3b}.c.meu{color:#60a5fa}
+.c.sel{background:#3b4a63!important}.c.igual{background:#2f3e55}.c.rel{background:#252f40}
+.c.erro{color:#f87171!important;background:#4a1d1d!important}
+.n{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);font-size:10px;color:#94a3b8;font-weight:600;padding:1px}
+.n i{font-style:normal;text-align:center;line-height:14px}
+#pad{display:grid;grid-template-columns:repeat(9,46px);gap:4px;margin:6px}
+#pad button{height:46px;background:#2a3140;color:#fff;border:0;border-radius:8px;font-size:20px;font-weight:700;cursor:pointer}
+#pad button.cheio{opacity:.25}
+.ctl{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:4px}
+.ctl button{background:#222a35;color:#fff;border:1px solid #444;border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer}
+.ctl button.on{background:#2d6a4f;border-color:#7dffb0}
+#msg{min-height:26px;font-weight:800;margin:4px}
+</style></head><body>
+<a class="v" href="index.html">← Menu</a>
+<h1>🔢 Sudoku</h1>
+<div class="ctl" id="dif"></div>
+<div id="msg"></div>
+<div id="g"></div>
+<div id="pad"></div>
+<div class="ctl"><button id="nota">✏️ Notas: OFF (N)</button><button id="dica">💡 Dica (<span id="nd">3</span>)</button><button id="apaga">⌫ Apagar</button><button id="desf">↩ Desfazer</button><button id="novo">Novo jogo</button></div>
+<div id="tempo" style="color:#9ab"></div>
+<script>window.YAURI_CHIP_POS='tr'</script>
+<script src="dados/progresso.js"></script>
+<script src="shared.js"></script>
+<script>
+const DIFS=[['Fácil',38,20],['Médio',32,35],['Difícil',27,55],['Expert',23,80]];
+let dif=1,sol,puz,vals,notas,sel=-1,modoNota=false,hist,dicas,t0,timer,fim,erros;
+const $=id=>document.getElementById(id);
+const R=i=>Math.floor(i/9),C=i=>i%9,Bx=i=>Math.floor(R(i)/3)*3+Math.floor(C(i)/3);
+function pode(g,i,v){for(let k=0;k<9;k++){if(g[R(i)*9+k]===v||g[k*9+C(i)]===v)return false}const br=Math.floor(R(i)/3)*3,bc=Math.floor(C(i)/3)*3;for(let a=0;a<3;a++)for(let b=0;b<3;b++)if(g[(br+a)*9+bc+b]===v)return false;return true}
+function resolve(g,max,cont){ // conta soluções (até max)
+  let melhor=-1,cand=null;
+  for(let i=0;i<81;i++)if(!g[i]){const c=[];for(let v=1;v<=9;v++)if(pode(g,i,v))c.push(v);if(!c.length)return 0;if(!cand||c.length<cand.length){cand=c;melhor=i;if(c.length===1)break}}
+  if(melhor<0){cont.sol=cont.sol||g.slice();return 1}
+  let n=0;for(const v of cand){g[melhor]=v;n+=resolve(g,max,cont);g[melhor]=0;if(n>=max)break}return n;
+}
+function gera(dados){
+  const g=Array(81).fill(0);
+  (function preenche(i){if(i===81)return true;const ds=[1,2,3,4,5,6,7,8,9].sort(()=>Math.random()-.5);for(const v of ds)if(pode(g,i,v)){g[i]=v;if(preenche(i+1))return true;g[i]=0}return false})(0);
+  const s=g.slice(),p=g.slice();const ordem=[...Array(81).keys()].sort(()=>Math.random()-.5);let rest=81;
+  for(const i of ordem){if(rest<=dados)break;const v=p[i];p[i]=0;const c={};if(resolve(p.slice(),2,c)!==1)p[i]=v;else rest--}
+  return{s,p};
+}
+function novo(){
+  const {s,p}=gera(DIFS[dif][1]);sol=s;puz=p;vals=p.slice();notas=Array.from({length:81},()=>new Set());hist=[];dicas=3;erros=0;fim=false;sel=-1;
+  $('msg').textContent='';$('nd').textContent=dicas;t0=Date.now();clearInterval(timer);timer=setInterval(()=>{if(!fim)$('tempo').textContent='⏱ '+fmt(Math.floor((Date.now()-t0)/1000))},500);desenha();
+}
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function conflito(i){const v=vals[i];if(!v)return false;for(let k=0;k<81;k++){if(k!==i&&vals[k]===v&&(R(k)===R(i)||C(k)===C(i)||Bx(k)===Bx(i)))return true}return false}
+function desenha(){
+  const g=$('g');g.innerHTML='';const sv=sel>=0?vals[sel]:0;
+  for(let i=0;i<81;i++){const d=document.createElement('div');d.className='c'+(puz[i]?' dado':(vals[i]?' meu':''))+(R(i)%3===2&&R(i)!==8?' b':'');
+   if(i===sel)d.classList.add('sel');else if(sel>=0&&(R(i)===R(sel)||C(i)===C(sel)||Bx(i)===Bx(sel)))d.classList.add('rel');
+   if(sv&&vals[i]===sv&&i!==sel)d.classList.add('igual');if(vals[i]&&!puz[i]&&conflito(i))d.classList.add('erro');
+   if(vals[i])d.textContent=vals[i];else if(notas[i].size){const n=document.createElement('div');n.className='n';for(let k=1;k<=9;k++){const x=document.createElement('i');x.textContent=notas[i].has(k)?k:'';n.appendChild(x)}d.appendChild(n)}
+   d.onclick=()=>{sel=i;desenha()};g.appendChild(d)}
+  const cont={};vals.forEach(v=>{if(v)cont[v]=(cont[v]||0)+1});
+  $('pad').innerHTML='';for(let k=1;k<=9;k++){const b=document.createElement('button');b.textContent=k;if(cont[k]>=9)b.classList.add('cheio');b.onclick=()=>poe(k);$('pad').appendChild(b)}
+  $('nota').textContent='✏️ Notas: '+(modoNota?'ON':'OFF')+' (N)';$('nota').classList.toggle('on',modoNota);
+}
+function poe(v){
+  if(fim||sel<0||puz[sel])return;
+  hist.push({i:sel,v:vals[sel],n:new Set(notas[sel])});
+  if(modoNota&&v){if(vals[sel])return;notas[sel].has(v)?notas[sel].delete(v):notas[sel].add(v)}
+  else{vals[sel]=v;notas[sel].clear();if(v){Yauri.beep(v===sol[sel]?600:200,.05);if(v!==sol[sel]){erros++}
+    // limpa notas iguais em linha/coluna/bloco
+    for(let k=0;k<81;k++)if(R(k)===R(sel)||C(k)===C(sel)||Bx(k)===Bx(sel))notas[k].delete(v)}}
+  desenha();confere();
+}
+function confere(){
+  if(vals.every((v,i)=>v===sol[i])){fim=true;clearInterval(timer);const s=Math.floor((Date.now()-t0)/1000);
+    const c=Math.max(8,DIFS[dif][2]-(3-dicas)*5-Math.min(15,erros*2));
+    $('msg').textContent='🎉 Resolvido em '+fmt(s)+'! +'+c+' 🪙';$('msg').style.color='#4ade80';
+    Yauri.evento('sudoku_vitoria');Yauri.ganhar(c,c,'Sudoku '+DIFS[dif][0]);Yauri.recorde('sudoku'+dif,'🔢 Sudoku '+DIFS[dif][0]+' (tempo em s)',s,true);Yauri.beep(900,.3,'sine')}
+}
+$('apaga').onclick=()=>poe(0);
+$('nota').onclick=()=>{modoNota=!modoNota;desenha()};
+$('desf').onclick=()=>{const h=hist.pop();if(!h||fim)return;vals[h.i]=h.v;notas[h.i]=h.n;desenha()};
+$('dica').onclick=()=>{if(fim||dicas<=0)return;let i=sel>=0&&!puz[sel]&&vals[sel]!==sol[sel]?sel:vals.findIndex((v,k)=>v!==sol[k]);if(i<0)return;dicas--;$('nd').textContent=dicas;hist.push({i,v:vals[i],n:new Set(notas[i])});vals[i]=sol[i];notas[i].clear();puz[i]=sol[i];sel=i;desenha();confere()};
+$('novo').onclick=novo;
+$('dif').innerHTML='';DIFS.forEach((d,i)=>{const b=document.createElement('button');b.textContent=d[0];b.className=i===dif?'on':'';b.onclick=()=>{dif=i;[...$('dif').children].forEach((x,k)=>x.classList.toggle('on',k===i));novo()};$('dif').appendChild(b)});
+addEventListener('keydown',e=>{const k=e.key;if(k>='1'&&k<='9')poe(+k);else if(k==='Backspace'||k==='Delete'||k==='0')poe(0);else if(k.toLowerCase()==='n'){modoNota=!modoNota;desenha()}
+ else if(k.startsWith('Arrow')&&sel>=0){e.preventDefault();const d={ArrowUp:-9,ArrowDown:9,ArrowLeft:-1,ArrowRight:1}[k];const n=sel+d;if(n>=0&&n<81&&!(d===1&&C(sel)===8)&&!(d===-1&&C(sel)===0)){sel=n;desenha()}}});
+window.__sdk={get sol(){return sol},get vals(){return vals},poe,sel:i=>{sel=i;desenha()},novo,get fim(){return fim},get puz(){return puz}};
+novo();
+</script></body></html>

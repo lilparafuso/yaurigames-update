@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Invasores</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#05070b;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+a.v{position:fixed;top:8px;left:10px;color:#9ab;text-decoration:none;font-weight:700}
+h1{margin:14px 0 6px}canvas{background:#000;border:2px solid #333;border-radius:8px;max-width:96vw}
+small{color:#889;margin:8px}
+</style></head><body>
+<a class="v" href="index.html">← Menu</a>
+<h1>👾 Invasores</h1>
+<canvas id="c" width="640" height="520"></canvas>
+<small>← → move · Espaço atira · Enter recomeça</small>
+<script src="dados/progresso.js"></script>
+<script src="shared.js"></script>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=640,H=520;
+let p,inv,tiros,bombas,escudos,dir,vel,onda,vidas,pts,fim,tCd,tBomba,kills,tInv;
+const EM=['👾','👽','🛸'];
+function onda_(){inv=[];for(let r=0;r<5;r++)for(let c=0;c<10;c++)inv.push({x:60+c*52,y:60+r*38,t:Math.floor(r/2),vivo:1});dir=1;vel=.4+onda*.15;
+  escudos=[0,1,2,3].map(i=>({x:70+i*140,y:410,hp:12}))}
+function novo(){p={x:300};tiros=[];bombas=[];onda=1;vidas=3;pts=0;fim=false;tCd=0;tBomba=60;kills=0;tInv=0;onda_()}
+const K={};addEventListener('keydown',e=>{K[e.key]=1;if(e.key===' '||e.key.startsWith('Arrow'))e.preventDefault();if(e.key==='Enter'&&fim)novo()});addEventListener('keyup',e=>K[e.key]=0);
+function passo(){
+  if(fim)return;
+  if(K.ArrowLeft)p.x=Math.max(20,p.x-5);if(K.ArrowRight)p.x=Math.min(W-20,p.x+5);
+  tCd--;if(K[' ']&&tCd<=0&&tiros.length<3){tiros.push({x:p.x,y:470});tCd=18;Yauri.beep(700,.05)}
+  for(const t of tiros)t.y-=9;tiros=tiros.filter(t=>t.y>0);
+  const vivos=inv.filter(i=>i.vivo);
+  const ritmo=vel*(1+(50-vivos.length)/18);
+  let borda=false;for(const i of vivos){i.x+=dir*ritmo;if(i.x>W-30||i.x<30)borda=true}
+  if(borda){dir*=-1;for(const i of vivos)i.y+=14}
+  tBomba--;if(tBomba<=0&&vivos.length){const q=vivos[Math.floor(Math.random()*vivos.length)];bombas.push({x:q.x,y:q.y+10});tBomba=Math.max(20,60-onda*5-Math.random()*20)}
+  for(const b of bombas)b.y+=3+onda*.2;bombas=bombas.filter(b=>b.y<H);
+  for(const t of tiros){
+    for(const i of vivos)if(Math.abs(t.x-i.x)<18&&Math.abs(t.y-i.y)<16){i.vivo=0;t.y=-99;pts+=10*(3-i.t);kills++;Yauri.evento('invaders_kills');Yauri.beep(300,.08,'sawtooth');break}
+    for(const e of escudos)if(e.hp>0&&t.x>e.x-24&&t.x<e.x+24&&t.y>e.y-14&&t.y<e.y+14){e.hp--;t.y=-99}}
+  for(const b of bombas){
+    for(const e of escudos)if(e.hp>0&&b.x>e.x-24&&b.x<e.x+24&&b.y>e.y-14&&b.y<e.y+14){e.hp--;b.y=999}
+    if(b.y<999&&b.y>480&&Math.abs(b.x-p.x)<20){b.y=999;vidas--;Yauri.beep(120,.3,'sawtooth');if(vidas<=0)acabar()}}
+  if(vivos.some(i=>i.y>440))acabar();
+  if(!vivos.length){onda++;pts+=100;Yauri.ganhar(10+onda*2,10,'onda '+(onda-1));onda_();bombas=[]}
+}
+function acabar(){fim=true;if(pts>0)Yauri.recorde('invaders','👾 Invasores',pts);if(kills>=5)Yauri.ganhar(Math.floor(kills/4),Math.floor(kills/3),'Invasores')}
+function desenha(){
+  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='26px serif';
+  for(const i of inv)if(i.vivo)ctx.fillText(EM[i.t],i.x,i.y);
+  for(const e of escudos)if(e.hp>0){ctx.fillStyle='rgba(74,222,128,'+(.3+e.hp/18)+')';ctx.fillRect(e.x-24,e.y-14,48,28)}
+  ctx.fillStyle='#fff';for(const t of tiros)ctx.fillRect(t.x-1.5,t.y-8,3,12);
+  ctx.fillStyle='#f87171';for(const b of bombas)ctx.fillRect(b.x-2,b.y-6,4,12);
+  ctx.font='30px serif';ctx.fillText('🚀',p.x,495);
+  ctx.font='bold 16px system-ui';ctx.textAlign='left';ctx.fillStyle='#fff';ctx.fillText('Pontos '+pts+'   Onda '+onda+'   Vidas '+'❤'.repeat(Math.max(0,vidas)),10,18);
+  if(fim){ctx.fillStyle='#000a';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold 34px system-ui';ctx.fillText('A Terra caiu! '+pts+' pts',W/2,240);ctx.font='18px system-ui';ctx.fillText('Enter para tentar de novo',W/2,285)}
+}
+setInterval(()=>{passo();desenha()},1000/60);
+window.__inv={passo,get st(){return{vidas,pts,onda,fim,vivos:inv.filter(i=>i.vivo).length}},novo};
+novo();
+</script></body></html>

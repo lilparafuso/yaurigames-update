@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Batalha Naval</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#07131f;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+a.v{position:fixed;top:8px;left:10px;color:#9ab;text-decoration:none;font-weight:700}
+h1{margin:14px 0 4px}
+#boards{display:flex;gap:26px;flex-wrap:wrap;justify-content:center;margin:8px}
+.b h3{margin:4px 0;text-align:center;color:#7cc7ff}
+.g{display:grid;grid-template-columns:repeat(10,34px);gap:2px;background:#0a2a44;padding:4px;border-radius:8px}
+.c{width:34px;height:34px;background:#144a73;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;user-select:none}
+.c:hover{background:#1d6aa3}.c.n{background:#8896a6}.c.p{background:#5a6b7d}
+.c.h{background:#b91c1c}.c.m{background:#1d4ed8}.c.s{background:#450a0a}
+.c.prev{background:#3b82f6}.c.bad{background:#7f1d1d}
+.c.e{cursor:crosshair}
+button{background:#1e3a5f;color:#fff;border:1px solid #3b6ea5;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer;margin:3px}
+button.on{background:#2d6a4f;border-color:#7dffb0}
+#msg{font-size:19px;font-weight:700;min-height:28px;margin:6px;text-align:center}
+#fl{color:#9ab;font-size:14px;margin:4px}
+</style></head><body>
+<a class="v" href="index.html">← Menu</a>
+<h1>⚓ Batalha Naval</h1>
+<div><button data-d="0">Fácil</button><button data-d="1" class="on">Normal</button><button data-d="2">Difícil</button><button id="novo">Novo jogo</button></div>
+<div id="msg"></div>
+<div id="ctl"><button id="rot">↻ Girar (R)</button><button id="alea">🎲 Aleatório</button><button id="des">↩ Desfazer</button><button id="go" disabled>▶ Começar!</button></div>
+<div id="boards"><div class="b"><h3>Sua frota</h3><div class="g" id="gp"></div></div><div class="b"><h3>Águas inimigas</h3><div class="g" id="ge"></div></div></div>
+<div id="fl"></div>
+<script src="dados/progresso.js"></script>
+<script src="shared.js"></script>
+<script>
+const N=10,TAM=[5,4,3,3,2],NOME=['Porta-aviões','Encouraçado','Cruzador','Submarino','Destróier'];
+let dif=1,fase,meu,ini,tiroMeu,tiroIni,colocados,horiz,vez,fim,naviosMeu,naviosIni,alvos,hover;
+const $=id=>document.getElementById(id);
+function vazio(){return Array.from({length:N},()=>Array(N).fill(0))}
+function cabe(g,r,c,t,h){for(let k=0;k<t;k++){const rr=h?r:r+k,cc=h?c+k:c;if(rr>=N||cc>=N||g[rr][cc])return false}return true}
+function poe(g,navios,r,c,t,h,id){const cel=[];for(let k=0;k<t;k++){const rr=h?r:r+k,cc=h?c+k:c;g[rr][cc]=id+1;cel.push([rr,cc])}navios.push({id,t,cel})}
+function aleatorio(){const g=vazio(),nv=[];TAM.forEach((t,id)=>{let ok=false;while(!ok){const h=Math.random()<.5,r=Math.floor(Math.random()*N),c=Math.floor(Math.random()*N);if(cabe(g,r,c,t,h)){poe(g,nv,r,c,t,h,id);ok=true}}});return{g,nv}}
+function novo(){
+  fase='pos';meu=vazio();naviosMeu=[];colocados=0;horiz=true;fim=false;vez=0;
+  const e=aleatorio();ini=e.g;naviosIni=e.nv;tiroMeu=vazio();tiroIni=vazio();alvos=[];hover=null;
+  $('ctl').style.display='';desenha();
+}
+function preview(){
+  const cs=$('gp').children;for(const e of cs)e.classList.remove('prev','bad');
+  if(fase!=='pos'||!hover)return;const[hr,hc]=hover,t=TAM[colocados];if(!t)return;const ok=cabe(meu,hr,hc,t,horiz);
+  for(let k=0;k<t;k++){const rr=horiz?hr:hr+k,cc=horiz?hc+k:hc;if(rr<N&&cc<N)cs[rr*N+cc].classList.add(ok?'prev':'bad')}
+}
+function msg(t){$('msg').textContent=t}
+function desenha(){
+  const gp=$('gp'),ge=$('ge');gp.innerHTML='';ge.innerHTML='';
+  const afundado=(nv,tiro)=>{const s=new Set();nv.forEach(n=>{if(n.cel.every(([r,c])=>tiro[r][c]))n.cel.forEach(([r,c])=>s.add(r*N+c))});return s};
+  const sIni=afundado(naviosMeu,tiroIni),sMeu=afundado(naviosIni,tiroMeu);
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+    const d=document.createElement('div');d.className='c';
+    if(meu[r][c])d.classList.add('p');
+    if(tiroIni[r][c]){d.classList.add(meu[r][c]?'h':'m');d.textContent=meu[r][c]?'💥':'•';if(sIni.has(r*N+c))d.classList.add('s')}
+    if(fase==='pos'&&hover){const[hr,hc]=hover;const t=TAM[colocados];if(t){for(let k=0;k<t;k++){const rr=horiz?hr:hr+k,cc=horiz?hc+k:hc;if(rr===r&&cc===c)d.classList.add(cabe(meu,hr,hc,t,horiz)?'prev':'bad')}}}
+    d.onmouseenter=()=>{if(fase==='pos'){hover=[r,c];preview()}};
+    d.onclick=()=>{if(fase!=='pos'||colocados>=5)return;const t=TAM[colocados];if(!cabe(meu,r,c,t,horiz))return;poe(meu,naviosMeu,r,c,t,horiz,colocados);colocados++;Yauri.beep(400,.05);$('go').disabled=colocados<5;desenha()};
+    gp.appendChild(d);
+    const e=document.createElement('div');e.className='c e';
+    if(tiroMeu[r][c]){e.classList.add(ini[r][c]?'h':'m');e.textContent=ini[r][c]?'💥':'•';if(sMeu.has(r*N+c))e.classList.add('s')}
+    e.onclick=()=>atira(r,c);ge.appendChild(e);
+  }
+  if(fase==='pos')msg(colocados<5?'Posicione: '+NOME[colocados]+' ('+TAM[colocados]+' casas)':'Frota pronta! Clique em Começar.');
+  $('fl').textContent=fase==='bat'||fase==='fim'?'Navios inimigos restantes: '+naviosIni.filter(n=>!n.cel.every(([r,c])=>tiroMeu[r][c])).map(n=>NOME[n.id]).join(', '):'';
+}
+$('rot').onclick=()=>{horiz=!horiz;preview()};
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='r'&&fase==='pos'){horiz=!horiz;preview()}});
+$('alea').onclick=()=>{if(fase!=='pos')return;const a=aleatorio();meu=a.g;naviosMeu=a.nv;colocados=5;$('go').disabled=false;desenha()};
+$('des').onclick=()=>{if(fase!=='pos'||!colocados)return;colocados--;const n=naviosMeu.pop();n.cel.forEach(([r,c])=>meu[r][c]=0);$('go').disabled=true;desenha()};
+$('go').onclick=()=>{if(colocados<5)return;fase='bat';$('ctl').style.display='none';msg('Sua vez! Clique nas águas inimigas.');desenha()};
+$('novo').onclick=novo;
+document.querySelectorAll('button[data-d]').forEach(b=>b.onclick=()=>{dif=+b.dataset.d;document.querySelectorAll('button[data-d]').forEach(x=>x.classList.toggle('on',x===b));novo()});
+function todosAfundados(nv,tiro){return nv.every(n=>n.cel.every(([r,c])=>tiro[r][c]))}
+function atira(r,c){
+  if(fase!=='bat'||vez!==0||tiroMeu[r][c])return;
+  tiroMeu[r][c]=1;const acerto=!!ini[r][c];Yauri.beep(acerto?200:500,.1,acerto?'sawtooth':'sine');
+  const nv=naviosIni.find(n=>n.cel.some(([a,b])=>a===r&&b===c));
+  if(todosAfundados(naviosIni,tiroMeu)){return acabar(true)}
+  msg(acerto?(nv.cel.every(([a,b])=>tiroMeu[a][b])?'Você afundou o '+NOME[nv.id]+'! 💥':'Acertou! 🔥'):'Água…');
+  vez=1;desenha();setTimeout(cpu,650);
+}
+function pontuacao(){ // dificil: densidade de probabilidade
+  const p=vazio(),restantes=naviosMeu.filter(n=>!n.cel.every(([r,c])=>tiroIni[r][c])).map(n=>n.t);
+  const hits=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(tiroIni[r][c]&&meu[r][c]){const n=naviosMeu.find(x=>x.cel.some(([a,b])=>a===r&&b===c));if(!n.cel.every(([a,b])=>tiroIni[a][b]))hits.push([r,c])}
+  for(const t of restantes)for(const h of[true,false])for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+    let ok=true,tocaHit=0;for(let k=0;k<t;k++){const rr=h?r:r+k,cc=h?c+k:c;if(rr>=N||cc>=N){ok=false;break}
+      if(tiroIni[rr][cc]){if(meu[rr][cc]&&hits.some(x=>x[0]===rr&&x[1]===cc))tocaHit++;else{ok=false;break}}}
+    if(!ok)continue;for(let k=0;k<t;k++){const rr=h?r:r+k,cc=h?c+k:c;if(!tiroIni[rr][cc])p[rr][cc]+=1+tocaHit*12}}
+  return p}
+function cpu(){
+  if(fase!=='bat')return;
+  let r,c;const livres=[];for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(!tiroIni[i][j])livres.push([i,j]);
+  if(dif===2){const p=pontuacao();let m=-1,cand=[];livres.forEach(([i,j])=>{if(p[i][j]>m){m=p[i][j];cand=[[i,j]]}else if(p[i][j]===m)cand.push([i,j])});[r,c]=cand[Math.floor(Math.random()*cand.length)]}
+  else if(dif===1&&alvos.length){[r,c]=alvos.shift();while(tiroIni[r][c]&&alvos.length)[r,c]=alvos.shift();if(tiroIni[r][c]){const q=livres.filter(([i,j])=>(i+j)%2===0);[r,c]=(q.length?q:livres)[Math.floor(Math.random()*(q.length||livres.length))]}}
+  else if(dif===1){const q=livres.filter(([i,j])=>(i+j)%2===0);[r,c]=(q.length?q:livres)[Math.floor(Math.random()*(q.length||livres.length))]}
+  else{[r,c]=livres[Math.floor(Math.random()*livres.length)]}
+  tiroIni[r][c]=1;const acerto=!!meu[r][c];
+  if(acerto&&dif===1)[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const x=r+a,y=c+b;if(x>=0&&y>=0&&x<N&&y<N&&!tiroIni[x][y])alvos.push([x,y])});
+  const nv=acerto&&naviosMeu.find(n=>n.cel.some(([a,b])=>a===r&&b===c));
+  if(nv&&nv.cel.every(([a,b])=>tiroIni[a][b])){alvos=[]}
+  Yauri.beep(acerto?150:450,.1,acerto?'sawtooth':'sine');
+  if(todosAfundados(naviosMeu,tiroIni))return acabar(false);
+  msg((acerto?(nv.cel.every(([a,b])=>tiroIni[a][b])?'A CPU afundou seu '+NOME[nv.id]+'! ':'A CPU acertou! '):'A CPU errou. ')+'Sua vez.');
+  vez=0;desenha();
+}
+function acabar(ganhei){
+  fase='fim';fim=true;
+  tiroMeu=tiroMeu.map((l,r)=>l.map((v,c)=>v||(ganhei?0:ini[r][c]?1:0)));
+  if(ganhei){msg('🏆 VITÓRIA! Você afundou toda a frota!');Yauri.evento('naval_vitoria');Yauri.ganhar([20,35,60][dif],25,'Batalha Naval');if(dif===2)Yauri.conquista('naval','Almirante do Universo',100)}
+  else msg('💀 Sua frota foi destruída. Clique em Novo jogo.');
+  desenha();
+}
+window.__bn={atira,get st(){return{fase,fim,colocados}},aleatorio:()=>$('alea').click(),go:()=>$('go').click(),get ini(){return ini}};
+novo();
+</script></body></html>

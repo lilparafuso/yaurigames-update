@@ -29,6 +29,7 @@
     });
     $('t-prox').onclick = () => carregar((idx + 1) % window.PROBLEMAS.length);
     $('t-dica').onclick = dica;
+    $('t-desenhar').onclick = (e) => { tab.modoDesenho = !tab.modoDesenho; e.currentTarget.classList.toggle('ativo', tab.modoDesenho); };
     $('t-solucao').onclick = solucao;
   }
 

@@ -294,6 +294,7 @@
       if (e.target.closest('.promocao')) return;
       const sq = this.casaNoPonto(e.clientX, e.clientY);
       if (!sq) return;
+      if (this.op.aoClicar && this.op.aoClicar(sq) === true) { e.preventDefault(); return; }
       // Já tem uma peça selecionada e clicou num destino legal -> move
       if (this.selecionada && this.selecionada !== sq) {
         const legal = this.op.lancesDe(this.selecionada).some(l => l.to === sq);

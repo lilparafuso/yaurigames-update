@@ -196,7 +196,7 @@
   /* ---------- Descrever um lance em português ---------- */
 
   // Explica o que um lance faz. Usado nas dicas e nos comentários.
-  function descreverLance(fen, uci, linhaMotor) {
+  function descreverLance(fen, uci, linhaMotor, alternativa) {
     const c = new Chess(fen);
     let m;
     try { m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }); } catch (e) { return ''; }
@@ -235,8 +235,8 @@
     const perigoDepois = pecasEmPerigo(c, cor);
     if (!m.captured && perigoAntes.length) {
       const p0 = perigoAntes[0];
-      if (p0.sq === m.from && !perigoDepois.some(x => x.sq === m.to)) frases.push('tira ' + art(p0.tipo) + ' ' + NOME[p0.tipo] + ' de ' + p0.sq + ' do ataque');
-      else if (!perigoDepois.some(x => x.sq === p0.sq)) frases.push('protege ' + dele(p0.tipo) + ' ' + NOME[p0.tipo] + ' em ' + p0.sq);
+      if (p0.sq === m.from && !perigoDepois.some(x => x.sq === m.to)) frases.push(alternativa ? 'tira ' + art(p0.tipo) + ' ' + NOME[p0.tipo] + ' que estava em ' + p0.sq + ' do ataque' : 'tira ' + art(p0.tipo) + ' ' + NOME[p0.tipo] + ' de ' + p0.sq + ' do ataque');
+      else if (!perigoDepois.some(x => x.sq === p0.sq)) frases.push(alternativa ? 'protege ' + art(p0.tipo) + ' ' + NOME[p0.tipo] + ' que estava em ' + p0.sq + ' antes do seu lance' : 'protege ' + dele(p0.tipo) + ' ' + NOME[p0.tipo] + ' em ' + p0.sq);
     }
 
     // Ameaças criadas: a peça movida ataca algo desprotegido?
@@ -394,7 +394,7 @@
       const pend = pecasEmPerigo(c1, cor).filter(p => p.pendurada);
       if (pend.length && partes.length < 2) partes.push(maiuscula(dele(pend[0].tipo)) + ' ' + NOME[pend[0].tipo] + ' em ' + pend[0].sq + ' ficou pendurada.');
       if (melhorSan) {
-        const desc = descreverLance(fenAntes, nota.uciMelhor, antes.linhas[0]);
+        const desc = descreverLance(fenAntes, nota.uciMelhor, antes.linhas[0], true);
         partes.push('O melhor era ' + melhorSan + (desc ? ', que ' + desc : '') + '.');
       }
       if (partes.length < 3) partes.push('Sua chance de vitória foi de ' + Math.round(nota.wBest) + '% para ' + Math.round(nota.wAfter) + '%.');

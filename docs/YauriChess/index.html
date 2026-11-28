@@ -15,6 +15,7 @@
   <div class="logo">♞ Yauri<span>Chess</span></div>
   <nav id="nav">
     <button data-tela="jogar" class="ativo">Jogar</button>
+    <button data-tela="aulas">🎓 Aulas</button>
     <button data-tela="taticas">Táticas</button>
     <button data-tela="revisao">Revisão</button>
     <button id="btn-stats">Estatísticas</button>
@@ -67,6 +68,35 @@
     </div>
   </section>
 
+  <!-- ====== AULAS ====== -->
+  <section id="tela-aulas" class="tela">
+    <div id="au-lista">
+      <h1 class="titulo-tela">🎓 Escola de Xadrez</h1>
+      <p class="sub">Do zero ao avançado: teoria curtinha e muitos exercícios. <span id="au-geral"></span></p>
+      <div id="au-niveis"></div>
+    </div>
+    <div id="au-aula" style="display:none">
+      <div class="taticas">
+        <div class="col-tab"><div id="tab-aula"></div></div>
+        <div class="painel">
+          <div class="au-topo"><b id="au-titulo"></b><small id="au-etapa"></small><div class="barra"><i id="au-barra"></i></div></div>
+          <div class="au-texto" id="au-texto"></div>
+          <div class="au-opcoes" id="au-opcoes"></div>
+          <div class="feedback" id="au-feedback">&nbsp;</div>
+          <div class="botoes">
+            <button class="btn" id="au-ant">◀ Voltar</button>
+            <button class="btn" id="au-dica">💡 Dica</button>
+            <button class="btn" id="au-sol">👁 Solução</button>
+            <button class="btn" id="au-reset">↻ Recomeçar</button>
+            <button class="btn" id="au-desenhar">✏️</button>
+            <button class="btn verde" id="au-prox">Próximo ▶</button>
+            <button class="btn" id="au-sair">✕ Aulas</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ====== TÁTICAS ====== -->
   <section id="tela-taticas" class="tela">
     <div class="taticas">
@@ -79,6 +109,7 @@
         <div class="botoes">
           <button class="btn" id="t-dica">💡 Dica</button>
           <button class="btn" id="t-solucao">👁 Solução</button>
+          <button class="btn" id="t-desenhar">✏️</button>
           <button class="btn verde" id="t-prox">Próximo ▶</button>
         </div>
         <div class="situacao">Resolva os problemas: encontre o melhor lance para o lado que joga.</div>
@@ -91,6 +122,7 @@
     <div id="rev-lista">
       <h1 class="titulo-tela">Revisão de partidas</h1>
       <p class="sub">Suas últimas partidas ficam salvas aqui para você revisar com o treinador.</p>
+      <div class="atalhos"><button class="btn" id="btn-importar">📥 Importar partida (PGN)</button></div>
       <div class="lista-hist" id="hist"></div>
     </div>
     <div id="rev-detalhe" style="display:none">
@@ -110,6 +142,9 @@
             <button class="btn pequeno" id="r-prox">▶</button>
             <button class="btn pequeno" id="r-fim">⏭</button>
             <button class="btn pequeno" id="r-virar">🔄</button>
+            <button class="btn pequeno" id="r-erro" title="Próximo erro">⚠ Próximo erro</button>
+            <button class="btn pequeno" id="r-desenhar">✏️</button>
+            <button class="btn pequeno" id="r-pgn">📋 PGN</button>
             <button class="btn pequeno" id="r-sair">✕ Fechar</button>
           </div>
           <div class="msg" id="r-comentario">Use as setas ◀ ▶ do teclado para navegar.</div>
@@ -143,7 +178,9 @@
   <div class="modal">
     <h2>⚙ Configurações</h2>
     <div class="linha-op"><span>Cores do tabuleiro</span>
-      <div class="opcoes" id="c-tema"><button data-v="verde">Verde</button><button data-v="marrom">Marrom</button><button data-v="azul">Azul</button><button data-v="roxo" id="t-roxo" style="display:none">Roxo 💜</button><button data-v="dourado" id="t-ouro" style="display:none">Dourado 👑</button></div></div>
+      <div class="opcoes" id="c-tema"><button data-v="verde">Verde</button><button data-v="marrom">Marrom</button><button data-v="azul">Azul</button><button data-v="roxo" id="t-roxo" style="display:none">Roxo 💜</button><button data-v="dourado" id="t-ouro" style="display:none">Dourado 👑</button><button data-v="gelo">Gelo</button><button data-v="coral">Coral</button><button data-v="madeira">Madeira</button><button data-v="noite">Noite</button><button data-v="neon">Neon</button><button data-v="esmeralda">Esmeralda 🎓</button><button data-v="mestre">Mestre ♛</button></div></div>
+    <div class="linha-op"><span>Estilo das peças</span>
+      <div class="opcoes" id="c-pecas"><button data-v="padrao">Clássicas</button><button data-v="contorno">Contorno</button><button data-v="3d">Sombra 3D</button><button data-v="neon">Neon</button></div></div>
     <div class="linha-op"><label class="chk"><input type="checkbox" id="c-som"> 🔊 Sons</label></div>
     <div class="linha-op"><label class="chk"><input type="checkbox" id="c-voz"> 🗣️ Voz do treinador</label></div>
     <div class="linha-op"><span>Voz (no Edge aparecem vozes "Natural", bem humanas)</span> <select id="c-vozsel"></select></div>
@@ -165,6 +202,7 @@
     <div class="rodape" style="justify-content:center">
       <button class="btn" id="f-fechar">Ver tabuleiro</button>
       <button class="btn" id="f-revisar">📊 Revisar partida</button>
+      <button class="btn" id="f-pgn">📋 PGN</button>
       <button class="btn verde" id="f-nova">Nova partida</button>
     </div>
   </div>
@@ -186,6 +224,15 @@
   </div>
 </div>
 
+<div class="modal-fundo" id="m-pgn">
+  <div class="modal">
+    <h2 id="pg-titulo">PGN</h2>
+    <p id="pg-sub" class="sub"></p>
+    <textarea id="pg-texto" rows="10" style="width:100%;font-family:monospace"></textarea>
+    <div class="rodape"><button class="btn" id="pg-fechar">Fechar</button><button class="btn" id="pg-copiar">📋 Copiar</button><button class="btn verde" id="pg-ok">Analisar</button></div>
+  </div>
+</div>
+
 <!-- Bibliotecas e código (tudo local, nada da internet) -->
 <script src="js/pecas.js"></script>
 <script src="js/chess.min.js"></script>
@@ -202,5 +249,7 @@
 <script src="js/jogo.js"></script>
 <script src="js/revisao.js"></script>
 <script src="js/taticas.js"></script>
+<script src="js/aulas_dados.js"></script>
+<script src="js/aulas.js"></script>
 </body>
 </html>

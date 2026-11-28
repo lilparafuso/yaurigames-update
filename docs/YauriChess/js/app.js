@@ -29,11 +29,14 @@
   };
 
   /* ---------- Configurações ---------- */
-  const PADRAO = { tema: 'verde', som: true, legais: true, aval: true, treinador: true, voz: true, dicas: 99, prof: 12 };
+  const PADRAO = { tema: 'verde', som: true, legais: true, aval: true, treinador: true, voz: true, pecas: 'padrao', dicas: 99, prof: 12 };
   App.cfg = Object.assign({}, PADRAO, App.ler('cfg', {}));
   App.aplicarCfg = function () {
-    document.body.classList.remove('tema-verde', 'tema-marrom', 'tema-azul', 'tema-roxo', 'tema-dourado');
-    if ((App.cfg.tema === 'roxo' && !(window.Yauri && Yauri.tem('xadrez_roxo'))) || (App.cfg.tema === 'dourado' && !(window.Yauri && Yauri.tem('xadrez_ouro')))) App.cfg.tema = 'verde';
+    document.body.className = document.body.className.replace(/\b(tema|pecas)-\S+/g, '').trim();
+    const aulasFeitas = () => { const p = App.ler('aulas', { feitos: {} }); return window.CURSO ? window.CURSO.niveis.map(n => n.aulas.every(a => (p.feitos[a.id] || []).length >= a.ex.length)) : []; };
+    App.temaLiberado = (t) => t === 'roxo' ? !!(window.Yauri && Yauri.tem('xadrez_roxo')) : t === 'dourado' ? !!(window.Yauri && Yauri.tem('xadrez_ouro')) : t === 'esmeralda' ? !!aulasFeitas()[0] : t === 'mestre' ? aulasFeitas().length > 0 && aulasFeitas().every(Boolean) : true;
+    document.body.classList.add('pecas-' + (App.cfg.pecas || 'padrao'));
+    if (!App.temaLiberado(App.cfg.tema)) App.cfg.tema = 'verde';
     document.body.classList.add('tema-' + App.cfg.tema);
     window.Som.ligar(App.cfg.som); window.Som.ligarVoz(App.cfg.voz); window.Som.vozEscolhida = App.cfg.vozNome || '';
     if (App.analisador) App.analisador.profundidade = App.cfg.prof;
@@ -69,6 +72,7 @@
     if (nome === 'jogar') App.renderMenu();
     if (nome === 'revisao' && window.Revisao) window.Revisao.mostrarLista();
     if (nome === 'taticas' && window.Taticas) window.Taticas.entrar();
+    if (nome === 'aulas' && window.Aulas) window.Aulas.entrar();
   };
 
   /* ---------- Reconstruir uma partida a partir dos lances (UCI) ---------- */
@@ -80,6 +84,30 @@
       movs.push(m); fens.push(c.fen());
     }
     return { fens, movs };
+  };
+
+  /* ---------- PGN (exportar e importar partidas) ---------- */
+  App.gerarPGN = function (ucis, info) {
+    const c = new Chess();
+    for (const u of ucis) c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
+    const r = info && info.resultado; const res = !r || r.cancelada ? '*' : r.vencedor === 'w' ? '1-0' : r.vencedor === 'b' ? '0-1' : '1/2-1/2';
+    const d = new Date();
+    c.header('Event', 'YauriChess', 'Site', 'YauriGames', 'Date', d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0'),
+      'White', (info && info.branco) || 'Brancas', 'Black', (info && info.preto) || 'Pretas', 'Result', res);
+    return c.pgn() + (c.pgn().trim().endsWith(res) ? '' : ' ' + res);
+  };
+  App.lerPGN = function (txt) {
+    const c = new Chess();
+    c.loadPgn(txt.trim(), { strict: false });
+    return c.history({ verbose: true }).map(m => m.from + m.to + (m.promotion || ''));
+  };
+  App.mostrarPGN = function (pgn, modo) {
+    $('pg-titulo').textContent = modo === 'importar' ? '📥 Importar partida' : '📋 PGN da partida';
+    $('pg-sub').textContent = modo === 'importar' ? 'Cole aqui o PGN de uma partida (do chess.com, lichess…) e clique em Analisar.' : 'Copie e cole no chess.com ou lichess para analisar lá também.';
+    $('pg-texto').value = pgn || '';
+    $('pg-ok').style.display = modo === 'importar' ? '' : 'none';
+    $('pg-copiar').style.display = modo === 'importar' ? 'none' : '';
+    App.abrir('m-pgn');
   };
 
   /* ---------- Estatísticas ---------- */
@@ -155,12 +183,23 @@
     $('mn-cancelar').onclick = () => App.fechar('m-nova'); $('mn-jogar').onclick = comecar;
     $('btn-local').onclick = () => abrirNova({ modo: 'local', bot: null });
     $('btn-continuar').onclick = () => window.Jogo.continuar();
+    $('pg-fechar').onclick = () => App.fechar('m-pgn');
+    $('pg-copiar').onclick = () => { const t = $('pg-texto'); t.select(); try { navigator.clipboard.writeText(t.value); } catch (e) { document.execCommand('copy'); } $('pg-copiar').textContent = '✔ Copiado'; setTimeout(() => $('pg-copiar').textContent = '📋 Copiar', 1500); };
+    $('pg-ok').onclick = () => {
+      let ucis; try { ucis = App.lerPGN($('pg-texto').value); } catch (e) { ucis = null; }
+      if (!ucis || !ucis.length) { $('pg-sub').textContent = '❌ Não consegui ler esse PGN. Confira se copiou a partida inteira.'; return; }
+      const r = ($('pg-texto').value.match(/\[Result "([^"]+)"\]/) || [])[1];
+      App.fechar('m-pgn');
+      window.Revisao.abrir({ id: Date.now(), data: Date.now(), modo: 'local', botId: null, corUsuario: 'w', importada: true,
+        resultado: { vencedor: r === '1-0' ? 'w' : r === '0-1' ? 'b' : null, motivo: 'Partida importada' }, jogadas: ucis.map(u => ({ uci: u })) });
+    };
+    $('btn-importar').onclick = () => App.mostrarPGN('', 'importar');
 
     // configurações
     $('btn-config').onclick = () => {
       const c = App.cfg;
-      $('t-roxo').style.display = (window.Yauri && Yauri.tem('xadrez_roxo')) ? '' : 'none';
-      $('t-ouro').style.display = (window.Yauri && Yauri.tem('xadrez_ouro')) ? '' : 'none';
+      $('c-tema').querySelectorAll('button').forEach(b => { const ok = App.temaLiberado(b.dataset.v); b.disabled = !ok; b.title = ok ? '' : (b.dataset.v === 'esmeralda' ? 'Complete o Nível 1 das Aulas' : b.dataset.v === 'mestre' ? 'Complete todas as Aulas' : 'Desbloqueie na loja do YauriGames'); b.style.display = ok || ['esmeralda', 'mestre'].includes(b.dataset.v) ? '' : 'none'; });
+      App.ligarOpcoes($('c-pecas'), c.pecas || 'padrao', v => App.mudarCfg('pecas', v));
       App.ligarOpcoes($('c-tema'), c.tema, v => App.mudarCfg('tema', v));
       App.ligarOpcoes($('c-dicas'), c.dicas, v => App.mudarCfg('dicas', +v));
       App.ligarOpcoes($('c-prof'), c.prof, v => App.mudarCfg('prof', +v));
@@ -178,7 +217,7 @@
     $('c-coach').onchange = (e) => App.mudarCfg('treinador', e.target.checked);
     $('c-ok').onclick = () => App.fechar('m-config');
     $('c-limpar').onclick = () => App.confirmar('Apagar dados?', 'Isso apaga estatísticas, partidas salvas e configurações deste navegador.', () => {
-      ['cfg', 'stats', 'historico', 'partida_atual', 'taticas'].forEach(App.apagar);
+      ['cfg', 'stats', 'historico', 'partida_atual', 'taticas', 'aulas'].forEach(App.apagar);
       App.cfg = Object.assign({}, PADRAO); App.aplicarCfg(); App.renderMenu(); App.fechar('m-config');
     });
 
@@ -202,6 +241,7 @@
     window.Jogo.iniciarUI();
     window.Revisao.iniciarUI();
     window.Taticas.iniciarUI();
+    window.Aulas.iniciarUI();
     App.renderMenu();
   }
 

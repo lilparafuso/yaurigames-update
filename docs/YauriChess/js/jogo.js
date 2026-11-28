@@ -20,6 +20,7 @@
       lancesDe: lancesDe,
       podeSelecionar: podeSelecionar,
       aoMover: tentarMover,
+      aoClicar: (sq) => { if (J && J.premove) { const p = J.chess.get(sq); if (!p || p.color !== J.cfg.corUsuario) { cancelarPre(); return true; } } return false; },
     });
     $('b-desenhar').onclick = (e) => { tab.modoDesenho = !tab.modoDesenho; e.currentTarget.classList.toggle('ativo', tab.modoDesenho); };
     $('b-virar').onclick = () => { tab.virar(); renderJogadores(); renderRelogios(); renderAval(); };
@@ -35,6 +36,7 @@
       if (J.cfg.treinador) mensagemSituacao();
     };
     $('f-fechar').onclick = () => App.fechar('m-fim');
+    $('f-pgn').onclick = () => { App.fechar('m-fim'); if (J) App.mostrarPGN(App.gerarPGN(J.jogadas.map(j => j.uci), { branco: nomeLado('w'), preto: nomeLado('b'), resultado: J.fim })); };
     $('f-nova').onclick = () => { App.fechar('m-fim'); if (J) App.novaPartidaMesmoBot(J.cfg); };
     $('f-revisar').onclick = () => { App.fechar('m-fim'); window.Revisao.abrirDaPartida(J); };
     App.aoMudarCfg = () => { if (tab) { tab.mostrarLegais = App.cfg.legais; } if (J) renderAval(); };
@@ -42,8 +44,26 @@
   }
 
   /* ---------- Regras do tabuleiro para o desenho ---------- */
+  // Pré-lance: enquanto o computador pensa, você já marca o próximo lance
+  function modoPre() { return J && !J.fim && J.cfg.modo === 'bot' && J.chess.turn() !== J.cfg.corUsuario; }
+  function lancesPre(sq) {
+    const eu = J.cfg.corUsuario;
+    const partes = J.chess.fen().split(' '); partes[1] = eu; partes[3] = '-';
+    let c; try { c = new Chess(partes.join(' ')); } catch (e) { return []; }
+    const res = {};
+    for (const m of c.moves({ square: sq, verbose: true })) res[m.to] = { to: m.to, captura: !!m.captured };
+    // também deixa "pré-capturar" numa casa onde hoje está uma peça sua (para retomar)
+    for (const l of c.board()) for (const p of l) {
+      if (!p || p.color !== eu || p.square === sq || p.type === 'k') continue;
+      const c2 = new Chess(c.fen()); c2.remove(p.square); c2.put({ type: 'n', color: eu === 'w' ? 'b' : 'w' }, p.square);
+      try { if (c2.moves({ square: sq, verbose: true }).some(m => m.to === p.square)) res[p.square] = { to: p.square, captura: true }; } catch (e) { /* ok */ }
+    }
+    return Object.values(res);
+  }
+  function cancelarPre() { if (J && J.premove) { J.premove = null; tab.destaques = tab.destaques.filter(d => d.cls !== 'premove'); tab.desenharMarcas(); } }
   function lancesDe(sq) {
     if (!J) return [];
+    if (modoPre()) return lancesPre(sq);
     const vistos = {};
     for (const m of J.chess.moves({ square: sq, verbose: true })) vistos[m.to] = vistos[m.to] || { to: m.to, captura: !!m.captured || m.flags.includes('e') };
     return Object.values(vistos);
@@ -52,9 +72,18 @@
     return J && !J.fim && (J.cfg.modo === 'local' || J.chess.turn() === J.cfg.corUsuario);
   }
   function podeSelecionar(sq, tipoCor) {
+    if (modoPre()) return !J.pausadoPromocao && tipoCor[0] === J.cfg.corUsuario;
     return suaVez() && !J.pausadoPromocao && tipoCor[0] === J.chess.turn();
   }
   function tentarMover(de, para) {
+    if (modoPre()) {
+      const pe = J.chess.get(de);
+      const promo = pe && pe.type === 'p' && (para[1] === '8' || para[1] === '1') ? 'q' : undefined;
+      J.premove = { de, para, promo };
+      tab.destaques = tab.destaques.filter(d => d.cls !== 'premove').concat([{ sq: de, cls: 'premove' }, { sq: para, cls: 'premove' }]);
+      tab.desenharMarcas();
+      return;
+    }
     if (!suaVez()) return;
     const candidatos = J.chess.moves({ square: de, verbose: true }).filter(m => m.to === para);
     if (!candidatos.length) return;
@@ -176,6 +205,15 @@
     analisarLance(i, false);
     salvarAtual();
     if (!verificarFim()) verificarVezDoBot();
+    if (porBot && J && !J.fim && J.premove) {
+      const pm = J.premove; J.premove = null;
+      const g = J.geracao;
+      setTimeout(() => {
+        if (!J || J.geracao !== g || J.fim || !suaVez()) return;
+        const ok = J.chess.moves({ square: pm.de, verbose: true }).some(m => m.to === pm.para);
+        if (ok) executar(pm.de, pm.para, pm.promo, false); else { tab.destaques = tab.destaques.filter(d => d.cls !== 'premove'); tab.desenharMarcas(); }
+      }, 80);
+    }
   }
 
   /* ---------- Vez do computador ---------- */
@@ -239,6 +277,10 @@
       const ruim = ['erro', 'capivarada'].includes(jog.nota.classe);
       const botao = ruim && J.cfg.modo === 'bot' ? { texto: '↩ Desfazer e tentar de novo', fn: () => desfazerAteAntes(i) } : null;
       msg('lance', `<span class="tag" style="background:${cl.cor}">${cl.simbolo} ${cl.nome}</span>${jog.comentario}`, { cor: cl.cor, botao });
+      if (i >= 1 && i < 24 && !J.avisouLivro) {
+        const antesL = window.acharAbertura(J.jogadas.slice(0, i).map(j => j.san)), agoraL = window.acharAbertura(J.jogadas.slice(0, i + 1).map(j => j.san));
+        if (antesL.emLivro && !agoraL.emLivro && antesL.nome) { J.avisouLivro = true; msg('info', `📖 Você saiu da teoria da <b>${antesL.nome}</b>. Daqui para frente é com você! (Treine aberturas em 🎓 Aulas.)`); }
+      }
       if (ruim) window.Som.erro();
     } else {
       // lance do adversário: explica e alerta sobre ameaças
@@ -315,7 +357,7 @@
     for (let k = 0; k < n && J.jogadas.length; k++) {
       J.chess.undo(); J.jogadas.pop(); J.fens.pop();
     }
-    J.dicaPasso = 0;
+    J.dicaPasso = 0; J.premove = null;
     for (const k of Object.keys(J.pontuacoes)) if (+k > J.jogadas.length) delete J.pontuacoes[k];
     tab.limparSetas(); tab.limparSelo(); tab.destaques = [];
     renderTudo(false);
@@ -436,6 +478,10 @@
   }
 
   /* ---------- Desenho da tela ---------- */
+  function nomeLado(cor) {
+    if (!J || J.cfg.modo !== 'bot') return cor === 'w' ? 'Brancas' : 'Pretas';
+    return cor === J.cfg.corUsuario ? 'Você' : J.cfg.bot.nome;
+  }
   function falaBot(tipo) {
     if (!J || !J.cfg.bot) return;
     const lista = J.cfg.bot.falas[tipo]; if (!lista) return;

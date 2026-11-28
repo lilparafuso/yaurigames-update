@@ -7,7 +7,16 @@ COMO ABRIR
   Copie a pasta INTEIRA para o pendrive (não só o index.html).
 
 O QUE TEM
-  - 10 bots, de ~400 a ~3200 de Elo (Pipoca até Máximo).
+  - 🎓 Aulas: curso completo do zero ao avançado (3 níveis, 30+ aulas,
+    centenas de exercícios): movimento das peças, xeque, roque, notação,
+    aberturas, armadilhas, garfo, cravada, espeto, ataque descoberto, mates em
+    1/2/3, finais de rei e dama, torre, peões (oposição), Lucena e Philidor.
+  - Bots com personalidade: Zé Ataque (agressivo), Muralha (defensivo) e
+    Gambiteiro (trapaceiro), além dos bots de ~400 a ~3200 de Elo.
+  - Pré-lance (premove): marque seu lance enquanto o computador pensa.
+  - Desenhar setas e marcar casas (botão direito, ou o botão ✏️ no celular).
+  - PGN: copie suas partidas ou importe partidas do chess.com/lichess na Revisão.
+  - Temas de tabuleiro e estilos de peça (Esmeralda e Mestre se ganham nas Aulas).
   - Treinador: dicas, nota para cada lance (Brilhante, Ótimo, Melhor, Teoria,
     Bom, Imprecisão, Erro, Capivarada), comentários em português, alertas de
     peça pendurada/ameaça de mate, "Desfazer e tentar de novo".
@@ -38,6 +47,7 @@ PASTAS
   index.html        a página
   css/estilo.css    o visual
   js/motor.js       conversa com o Stockfish
+  js/aulas.js       a Escola de Xadrez (aulas_dados.js tem o conteúdo)
   js/coach.js       treinador (avaliação, notas, comentários)
   js/bots.js        os bots e como a força de cada um é ajustada
   js/tabuleiro.js   tabuleiro, arrastar e soltar

@@ -21,6 +21,19 @@
     $('r-fim').onclick = () => irPara(R.n);
     $('r-virar').onclick = () => { tab.virar(); jogadores(); avalBarra(); };
     $('r-sair').onclick = () => mostrarLista();
+    $('r-desenhar').onclick = (e) => { tab.modoDesenho = !tab.modoDesenho; e.currentTarget.classList.toggle('ativo', tab.modoDesenho); };
+    $('r-pgn').onclick = () => { if (R) App.mostrarPGN(App.gerarPGN(R.entry.jogadas.map(j => j.uci), { branco: nomeLado('w'), preto: nomeLado('b'), resultado: R.entry.resultado })); };
+    $('r-erro').onclick = () => {
+      if (!R) return;
+      const ruins = ['imprecisao', 'erro', 'capivarada'];
+      const meu = (i) => R.entry.modo === 'local' || R.movs[i].color === R.entry.corUsuario;
+      for (let k = 1; k <= R.n; k++) {
+        const ply = (R.ply + k - 1) % R.n + 1;   // procura depois do lance atual, dando a volta
+        const j = R.entry.jogadas[ply - 1];
+        if (j.nota && ruins.includes(j.nota.classe) && meu(ply - 1)) { irPara(ply); return; }
+      }
+      $('r-comentario').textContent = '🎉 Nenhum erro seu nesta partida!';
+    };
     $('r-grafico').onclick = (e) => {
       if (!R) return;
       const rc = e.target.getBoundingClientRect();
@@ -46,7 +59,7 @@
     box.innerHTML = '';
     hist.forEach((h) => {
       const bot = window.BOTS.find(b => b.id === h.botId);
-      const nomeAdv = bot ? `${bot.avatar} ${bot.nome}` : '👥 Dois jogadores';
+      const nomeAdv = h.importada ? '📥 partida importada' : bot ? `${bot.avatar} ${bot.nome}` : '👥 Dois jogadores';
       let res = 'Empate';
       if (h.resultado.vencedor) res = h.modo === 'local' ? (h.resultado.vencedor === 'w' ? 'Brancas venceram' : 'Pretas venceram') : (h.resultado.vencedor === h.corUsuario ? 'Você venceu' : 'Você perdeu');
       const d = new Date(h.data);
@@ -74,6 +87,7 @@
     $('rev-detalhe').style.display = '';
     const { fens, movs } = App.reconstruir(entry.jogadas.map(j => j.uci));
     const n = movs.length;
+    entry.jogadas.forEach((j, i) => { if (!j.san && movs[i]) j.san = movs[i].san; });
     R = { entry, fens, movs, n, ply: 0, evals: [], notas: [], coment: [] };
     tab.definirOrientacao(entry.modo === 'local' ? 'w' : entry.corUsuario);
     tab.limparSetas(); tab.limparSelo();
@@ -108,6 +122,7 @@
       const hist = App.ler('historico', []);
       const pos = hist.findIndex(h => h.id === entry.id);
       if (pos >= 0) { hist[pos] = entry; App.salvar('historico', hist); }
+      else if (entry.importada) { hist.unshift(entry); App.salvar('historico', hist.slice(0, 20)); }
     }
     desenharResumo();
     renderLances();
@@ -249,5 +264,5 @@
     window.Som[m ? (m.captured ? 'capturar' : 'mover') : 'mover']();
   }
 
-  window.Revisao = { iniciarUI, mostrarLista, abrirDaPartida };
+  window.Revisao = { iniciarUI, mostrarLista, abrirDaPartida, abrir };
 })();

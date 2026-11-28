@@ -197,3 +197,52 @@ table.stats td:first-child, table.stats th:first-child { text-align: left; }
 }
 
 .btn.ativo { background: #81b64c; color: #111; }
+
+/* ---------- Temas extras ---------- */
+.tema-gelo { --clara: #eef6fb; --escura: #7fa7c4; }
+.tema-coral { --clara: #fbe3d6; --escura: #d9775f; }
+.tema-madeira { --clara: #e8c99b; --escura: #9a6a3a; }
+.tema-noite { --clara: #9aa3b5; --escura: #3d4659; }
+.tema-neon { --clara: #b8fff4; --escura: #7b46c9; }
+.tema-neon .casa.escura { box-shadow: inset 0 0 6px #ff3df266; }
+.tema-esmeralda { --clara: #d7f5e3; --escura: #1f8f5f; }
+.tema-mestre { --clara: #f9f1d8; --escura: #6b1d2f; }
+body.pecas-contorno .peca { filter: drop-shadow(0 0 1.5px #000) drop-shadow(0 0 1px #000); }
+body.pecas-3d .peca { filter: drop-shadow(2px 4px 2px rgba(0,0,0,.55)); }
+body.pecas-neon .peca { filter: drop-shadow(0 0 4px #00ffd5) drop-shadow(0 0 2px #ff3df2); }
+.marca.premove { background: rgba(244, 67, 54, .45); }
+.marca.acerto { background: rgba(129, 182, 76, .75); }
+.marca.errada { background: rgba(235, 70, 60, .7); }
+
+/* ---------- Aulas ---------- */
+.au-nivel { border-left: 6px solid; padding-left: 10px; margin: 22px 0 10px; font-size: 20px; }
+.au-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.au-card { background: var(--painel); border: 2px solid transparent; border-radius: 10px; padding: 12px; text-align: left; color: var(--texto); cursor: pointer; }
+.au-card:hover { border-color: var(--verde); transform: translateY(-2px); }
+.au-card.completa { border-color: #81b64c88; }
+.au-card .ic { font-size: 30px; line-height: 1; }
+.au-card .tt { font-weight: 800; margin-top: 6px; }
+.au-card .nx { color: var(--texto2); font-size: 12px; margin: 4px 0 8px; }
+.au-card .barra, .au-topo .barra { height: 6px; background: #0004; border-radius: 4px; overflow: hidden; }
+.au-card .barra i, .au-topo .barra i { display: block; height: 100%; background: var(--verde); transition: width .3s; }
+.au-topo { display: flex; flex-direction: column; gap: 4px; }
+.au-topo b { font-size: 19px; } .au-topo small { color: var(--texto2); }
+.au-texto h3 { margin: 4px 0 6px; } .au-texto p { line-height: 1.5; margin: 0; }
+.au-opcoes { display: flex; flex-direction: column; gap: 6px; }
+.au-op { text-align: left; }
+.au-op.certo { background: #81b64c !important; color: #111; }
+.au-op.errado { background: #ca3431 !important; color: #fff; opacity: .8; }
+#tela-aulas .feedback { min-height: 40px; font-weight: 700; }
+#tela-aulas .feedback.ok { color: var(--verde); } #tela-aulas .feedback.ruim { color: #f7a35c; }
+#au-aula .painel { width: 400px; }
+@media (max-width: 1100px) {
+  .taticas { flex-wrap: wrap; --tam: min(calc(100vh - 190px), calc(100vw - 40px)); }
+  .taticas .painel, #au-aula .painel { width: min(var(--tam), 100%); }
+}
+@media (max-width: 760px) {
+  .topo { flex-wrap: wrap; height: auto; gap: 4px; padding: 6px 10px; }
+  #nav { width: 100%; overflow-x: auto; flex-wrap: nowrap; white-space: nowrap; }
+  #nav button { flex: none; }
+  .motor-status { display: none; }
+  main { padding-left: 8px; padding-right: 8px; }
+}

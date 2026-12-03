@@ -14,6 +14,7 @@ small{color:#888;margin:8px}
 <small>Espaço / ↑ pula · ↓ abaixa · Enter recomeça</small>
 <script src="dados/progresso.js"></script>
 <script src="shared.js"></script>
+<script>Yauri.toque({acoes:[{k:'ArrowDown',t:'⬇'},{k:' ',t:'Pular'}],tocar:{el:document.getElementById('c'),k:' '}})</script>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=800,H=240,CH=200;
 let d,obs,v,dist,fim,rec=+localStorage.getItem('dino_rec')||0,tObs,noite=false,rodando=false;

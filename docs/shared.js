@@ -183,7 +183,20 @@
     if (document.getElementById('y-css')) return;
     const s = document.createElement('style'); s.id = 'y-css';
     s.textContent = `
-    #y-chip{position:fixed;right:10px;top:10px;z-index:9000;touch-action:none;background:#000c;color:#fff;border:1px solid #ffffff30;border-radius:20px;padding:5px 12px;font:700 13px system-ui,sans-serif;cursor:pointer;display:flex;gap:8px;align-items:center}
+    @media (max-width:700px){#y-chip{padding:3px 9px!important;font-size:11px!important;opacity:.9}}
+    canvas[width]{max-width:100%;box-sizing:border-box}
+    #y-pad{position:fixed;left:0;right:0;bottom:0;z-index:8500;display:flex;justify-content:space-between;align-items:flex-end;padding:8px 10px calc(8px + env(safe-area-inset-bottom));pointer-events:none;gap:8px}
+    #y-pad .lado{display:grid;gap:6px;pointer-events:none}
+    #y-pad .cruz{grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,52px)}
+    #y-pad .acoes{display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;max-width:62vw;gap:8px}
+    #y-pad button{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;border:2px solid #ffffff40;background:#00000080;color:#fff;border-radius:14px;font:800 20px system-ui,sans-serif;min-width:58px;min-height:52px;padding:0 10px;backdrop-filter:blur(2px)}
+    #y-pad button.on{background:#ffffff55;transform:scale(.94)}
+    #y-pad .acoes button{border-radius:50%;min-width:66px;min-height:66px;font-size:16px}
+    body.y-com-pad{padding-bottom:190px!important}
+    body.y-com-pad canvas[width]{max-height:calc(100dvh - 260px);width:auto;height:auto;max-width:100%}
+    @media (orientation:landscape) and (max-height:520px){body.y-com-pad{padding-bottom:0!important}body.y-com-pad canvas[width]{max-height:calc(100dvh - 60px);max-width:calc(100vw - 400px)}#y-pad .cruz{grid-template-columns:repeat(3,50px);grid-template-rows:repeat(3,46px)}}
+    #y-padtg{position:fixed;left:8px;bottom:8px;z-index:8600;display:none}
+    right:10px;top:10px;z-index:9000;touch-action:none;background:#000c;color:#fff;border:1px solid #ffffff30;border-radius:20px;padding:5px 12px;font:700 13px system-ui,sans-serif;cursor:pointer;display:flex;gap:8px;align-items:center}
     #y-chip:hover{background:#000e;border-color:#ffd700}
     #y-toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9500;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
     #y-toast div{background:#ffd700;color:#1a1200;padding:8px 16px;border-radius:10px;font:800 14px system-ui,sans-serif;box-shadow:0 4px 14px #0008;animation:yin .3s}
@@ -537,7 +550,7 @@
   function queijoEscondido() {
     if (window.YAURI_SEM_CHIP || Math.random() > 0.25) return;
     const q = document.createElement('div'); q.id = 'y-queijo'; q.textContent = '🧀';
-    q.style.left = (Math.random() * 90 + 2) + 'vw'; q.style.top = (Math.random() * 85 + 8) + 'vh';
+    q.style.left = 'min(' + (Math.random() * 90 + 2).toFixed(1) + 'vw, calc(100vw - 30px))'; q.style.top = (Math.random() * 85 + 8) + 'vh';
     q.onclick = (e) => { e.stopPropagation(); q.remove(); evento('queijos'); ganhar(15, 10, 'queijo escondido!'); beep(900, .15, 'sine'); };
     document.body.appendChild(q);
   }
@@ -559,7 +572,62 @@
     }
     queijoEscondido(); iniciarSync();
   }
+  /* ---------- Controles de toque (celular) ----------
+     Yauri.toque({ cruz: true | {cima:'ArrowUp',...}, acoes: [{k:' ', t:'Pular'}], deslizar: elemento, tocar: {el, k} })
+     Os botões "apertam" as mesmas teclas do teclado, então o jogo não precisa mudar. */
+  const ehToque = () => (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;
+  function tecla(tipo, k) {
+    const code = k === ' ' ? 'Space' : k.startsWith('Arrow') ? k : k.length === 1 ? (/\d/.test(k) ? 'Digit' + k : 'Key' + k.toUpperCase()) : k;
+    const ev = new KeyboardEvent(tipo, { key: k, code, bubbles: true, cancelable: true });
+    const kc = { ' ': 32, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Enter: 13, Escape: 27 }[k] || (k.length === 1 ? k.toUpperCase().charCodeAt(0) : 0);
+    try { Object.defineProperty(ev, 'keyCode', { get: () => kc }); Object.defineProperty(ev, 'which', { get: () => kc }); } catch (e) { /* ok */ }
+    (document.activeElement && document.activeElement !== document.body ? document.activeElement : document).dispatchEvent(ev);
+  }
+  function apertar(k) { tecla('keydown', k); setTimeout(() => tecla('keyup', k), 60); }
+  function botao(t, k, rep) {
+    const b = document.createElement('button'); b.textContent = t; b.type = 'button';
+    let iv = null, ativo = false;
+    const sol = () => { if (!ativo) return; ativo = false; b.classList.remove('on'); clearInterval(iv); tecla('keyup', k); };
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); ativo = true; b.classList.add('on'); tecla('keydown', k); if (rep) iv = setInterval(() => tecla('keydown', k), rep); if (navigator.vibrate) navigator.vibrate(8); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => b.addEventListener(ev, sol));
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+    return b;
+  }
+  function toque(cfg) {
+    cfg = cfg || {};
+    if (cfg.deslizar) deslizar(cfg.deslizar === true ? document.body : cfg.deslizar, cfg.mapa);
+    if (cfg.tocar) { const el = cfg.tocar.el || document.body; el.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' && !e.target.closest('button,a,input,select')) apertar(cfg.tocar.k); }); }
+    if (!ehToque() || (!cfg.cruz && !cfg.acoes)) return;
+    const pad = document.createElement('div'); pad.id = 'y-pad';
+    if (cfg.cruz) {
+      const m = Object.assign({ cima: 'ArrowUp', baixo: 'ArrowDown', esq: 'ArrowLeft', dir: 'ArrowRight' }, cfg.cruz === true ? {} : cfg.cruz);
+      const c = document.createElement('div'); c.className = 'lado cruz';
+      const pos = { cima: [2, 1, '▲'], esq: [1, 2, '◀'], dir: [3, 2, '▶'], baixo: [2, 3, '▼'] };
+      for (const d of Object.keys(pos)) { if (!m[d]) continue; const b = botao(pos[d][2], m[d], cfg.repetir ? cfg.repetir : 0); b.style.gridColumn = pos[d][0]; b.style.gridRow = pos[d][1]; c.appendChild(b); }
+      pad.appendChild(c);
+    } else pad.appendChild(document.createElement('div'));
+    const a = document.createElement('div'); a.className = 'lado acoes';
+    (cfg.acoes || []).forEach(x => a.appendChild(botao(x.t, x.k, x.rep)));
+    pad.appendChild(a);
+    document.body.appendChild(pad); document.body.classList.add('y-com-pad');
+    const chip = document.getElementById('y-chip'); if (chip && !localStorage.getItem('yauri_chipPos')) { chip.style.top = '6px'; chip.style.bottom = 'auto'; }
+    return pad;
+  }
+  function deslizar(el, mapa) {
+    const M = Object.assign({ cima: 'ArrowUp', baixo: 'ArrowDown', esq: 'ArrowLeft', dir: 'ArrowRight' }, mapa || {});
+    let ini = null;
+    el.style.touchAction = 'none';
+    el.addEventListener('touchstart', (e) => { const t = e.touches[0]; ini = { x: t.clientX, y: t.clientY }; }, { passive: true });
+    el.addEventListener('touchmove', (e) => { if (ini) e.preventDefault(); }, { passive: false });
+    el.addEventListener('touchend', (e) => {
+      if (!ini) return; const t = e.changedTouches[0]; const dx = t.clientX - ini.x, dy = t.clientY - ini.y; ini = null;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 25) return;
+      apertar(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? M.dir : M.esq) : (dy > 0 ? M.baixo : M.cima));
+    });
+  }
+
   window.Yauri = {
+    toque, deslizar, apertar, ehToque,
     ganhar, evento, conquista, toast, eq, tem, comprar, equipar, abrir, beep, chuva, sala, modoYauri, recorde,
     frase: () => FRASES[Math.floor(Math.random() * FRASES.length)], perfil: () => P, ITENS, POOL, nivel, darRaro,
     sync: { snapshot, gravar, restaurar, importar, exportar, conectarPasta, setHandle: (h) => { dirH = h; }, get ok() { return SYNC_OK; } },

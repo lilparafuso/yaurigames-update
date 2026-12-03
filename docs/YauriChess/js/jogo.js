@@ -45,7 +45,7 @@
 
   /* ---------- Regras do tabuleiro para o desenho ---------- */
   // Pré-lance: enquanto o computador pensa, você já marca o próximo lance
-  function modoPre() { return J && !J.fim && J.cfg.modo === 'bot' && J.chess.turn() !== J.cfg.corUsuario; }
+  function modoPre() { return App.cfg.premove !== false && J && !J.fim && J.cfg.modo === 'bot' && J.chess.turn() !== J.cfg.corUsuario; }
   function lancesPre(sq) {
     const eu = J.cfg.corUsuario;
     const partes = J.chess.fen().split(' '); partes[1] = eu; partes[3] = '-';
@@ -224,6 +224,11 @@
     if (!App.motorPronto) { await App.motorBot.iniciar().catch(() => {}); }
     const g = J.geracao;
     J.pensando = true;
+    const nDica = App.ler('dica_pre', 0);
+    if (App.cfg.premove !== false && nDica < 3 && J.jogadas.length >= 1) {
+      App.salvar('dica_pre', nDica + 1);
+      msg('info', '💡 <b>Pré-lance:</b> enquanto o bot pensa, você já pode arrastar sua próxima peça. O lance fica marcado em <span style="color:#f44336">vermelho</span> e sai sozinho assim que ele jogar. Clique numa casa vazia para cancelar.');
+    }
     const t0 = performance.now();
     const restante = J.relogios ? J.relogios[J.chess.turn()] : null;
     let uci;

@@ -29,7 +29,7 @@
   };
 
   /* ---------- Configurações ---------- */
-  const PADRAO = { tema: 'verde', som: true, legais: true, aval: true, treinador: true, voz: true, pecas: 'padrao', dicas: 99, prof: 12 };
+  const PADRAO = { tema: 'verde', som: true, legais: true, aval: true, treinador: true, voz: true, premove: true, pecas: 'padrao', dicas: 99, prof: 12 };
   App.cfg = Object.assign({}, PADRAO, App.ler('cfg', {}));
   App.aplicarCfg = function () {
     document.body.className = document.body.className.replace(/\b(tema|pecas)-\S+/g, '').trim();
@@ -203,7 +203,7 @@
       App.ligarOpcoes($('c-tema'), c.tema, v => App.mudarCfg('tema', v));
       App.ligarOpcoes($('c-dicas'), c.dicas, v => App.mudarCfg('dicas', +v));
       App.ligarOpcoes($('c-prof'), c.prof, v => App.mudarCfg('prof', +v));
-      $('c-som').checked = c.som; $('c-voz').checked = c.voz; $('c-legais').checked = c.legais; $('c-aval').checked = c.aval; $('c-coach').checked = c.treinador;
+      $('c-som').checked = c.som; $('c-voz').checked = c.voz; $('c-pre').checked = c.premove !== false; $('c-legais').checked = c.legais; $('c-aval').checked = c.aval; $('c-coach').checked = c.treinador;
       const sel = $('c-vozsel'); const vs = window.Som.vozes(); const m = window.Som.melhorVoz();
       sel.innerHTML = vs.length ? vs.map(v => `<option value="${v.name}">${v.name}</option>`).join('') : '<option>Nenhuma voz em português encontrada</option>';
       if (m) sel.value = m.name;
@@ -211,6 +211,7 @@
     };
     $('c-som').onchange = (e) => { App.mudarCfg('som', e.target.checked); if (e.target.checked) window.Som.mover(); };
     $('c-vozsel').onchange = (e) => { window.Som.vozEscolhida = e.target.value; App.mudarCfg('vozNome', e.target.value); window.Som.falar('Oi! Eu sou o seu treinador.'); };
+    $('c-pre').onchange = (e) => App.mudarCfg('premove', e.target.checked);
     $('c-voz').onchange = (e) => { App.mudarCfg('voz', e.target.checked); if (e.target.checked) window.Som.falar('Voz do treinador ligada!'); };
     $('c-legais').onchange = (e) => App.mudarCfg('legais', e.target.checked);
     $('c-aval').onchange = (e) => App.mudarCfg('aval', e.target.checked);

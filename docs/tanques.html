@@ -14,6 +14,7 @@ small{color:#889;margin:8px;text-align:center}
 <small>Jogador 1 (verde): W/S anda · A/D gira · F atira &nbsp;|&nbsp; Jogador 2 (laranja): ↑/↓ anda · ←/→ gira · Enter ou . atira (só no modo 2 jogadores)<br>Os tiros quicam nas paredes (até 4 quicadas). Primeiro a 5 vence. Enter recomeça.</small>
 <script src="dados/progresso.js"></script>
 <script src="shared.js"></script>
+<script>Yauri.toque({cruz:{cima:'w',baixo:'s',esq:'a',dir:'d'},acoes:[{k:'Enter',t:'↻'},{k:'f',t:'💥'}]})</script>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=800,H=500;
 const PAREDES=[[0,0,800,10],[0,490,800,10],[0,0,10,500],[790,0,10,500],[200,100,20,160],[580,240,20,160],[360,200,80,20],[360,300,80,20],[100,380,120,20],[580,100,120,20]];

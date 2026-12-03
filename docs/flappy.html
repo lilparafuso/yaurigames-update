@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><title>Flappy</title>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Flappy</title>
 <style>
 body{margin:0;background:#111;color:#eee;font-family:sans-serif;text-align:center}
-canvas{background:#70c5ce;border:3px solid #fc0;margin-top:10px}
+canvas{background:#70c5ce;border:3px solid #fc0;margin-top:10px;max-width:94vw;max-height:calc(100dvh - 130px);touch-action:none}
 a{color:#fc0}
 </style></head><body>
 <h2>🐤 Flappy — Recorde: <span id="b">0</span></h2>
@@ -41,6 +41,6 @@ function draw(){
 }
 function loop(){update();draw();requestAnimationFrame(loop)}
 addEventListener('keydown',e=>{if(e.key==' '||e.key=='ArrowUp'||e.key.toLowerCase()=='w'){e.preventDefault();flap()}});
-cv.addEventListener('mousedown',flap);
+cv.style.touchAction='none';cv.addEventListener('pointerdown',e=>{e.preventDefault();flap()});
 reset();loop();
 </script></body></html>

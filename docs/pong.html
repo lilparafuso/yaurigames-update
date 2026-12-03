@@ -23,6 +23,7 @@ small{color:#889;margin-bottom:10px}
 <small>Jogador 1: W / S &nbsp; · &nbsp; Jogador 2: ↑ / ↓ &nbsp; · &nbsp; Espaço pausa &nbsp; · &nbsp; Primeiro a 7 vence</small>
 <script src="dados/progresso.js"></script>
 <script src="shared.js"></script>
+<script>Yauri.toque({cruz:{cima:'w',baixo:'s',esq:null,dir:null},acoes:[{k:' ',t:'⏸'}]})</script>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=800,H=500;
 let modo=1,poder=false,dif=1,rodando=false,pausa=false;

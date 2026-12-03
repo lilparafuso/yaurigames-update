@@ -21,6 +21,7 @@ h1{margin:12px 0 4px}
 .cc{width:30px;height:30px;background:#1c2430;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;cursor:pointer}
 .cc.on{background:#3b6ea5}.cc.ok{background:#2d6a4f}
 #lista{display:flex;flex-wrap:wrap;gap:6px;max-width:300px}#lista span{background:#242a36;padding:4px 10px;border-radius:14px;font-size:13px;font-weight:700}#lista span.ok{background:#2d6a4f;text-decoration:line-through}
+@media(max-width:600px){#grade>.c,.ca>.cc{width:var(--cz,30px)!important;height:var(--cz,30px)!important;font-size:calc(var(--cz,30px)*.56)}#dicas{max-width:96vw;max-height:none}h1{margin-top:34px}}
 </style></head><body>
 <a class="v" href="index.html">← Menu</a>
 <h1>✏️ Palavras</h1>
@@ -191,4 +192,11 @@ $('tc').onclick=()=>{aba='c';$('tc').classList.add('on');$('tw').classList.remov
 $('tw').onclick=()=>{aba='w';$('tw').classList.add('on');$('tc').classList.remove('on');novoCaca()};
 window.__cr={get G(){return G},get pals(){return pals},usr:()=>usr,digita,novaCruz,get n(){return PALAVRAS.length},novoCaca,get CW(){return CW},get achadas(){return achadas}};
 novaCruz();
-</script></body></html>
+</script><script>(function(){function aj(){const g=document.getElementById('grade');document.querySelectorAll('#grade,.ca').forEach(x=>{if(x.style.gridTemplateColumns.includes('30px')&&!x.style.gridTemplateColumns.includes('var('))x.style.gridTemplateColumns=x.style.gridTemplateColumns.replace('30px','var(--cz,30px)')});const n=(g&&getComputedStyle(g).gridTemplateColumns.split(' ').length)||15;const c=document.querySelector('.ca');const m=c?getComputedStyle(c).gridTemplateColumns.split(' ').length:0;document.documentElement.style.setProperty('--cz',Math.min(30,Math.floor((innerWidth-30-2*Math.max(n,m||0))/Math.max(n,m||0)))+'px')}addEventListener('resize',aj);new MutationObserver(aj).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style']});aj()})()</script><script>/* celular: abre o teclado do aparelho ao tocar na grade */
+(function(){if(!window.Yauri||!Yauri.ehToque())return;const i=document.createElement('input');i.setAttribute('autocapitalize','characters');i.setAttribute('autocomplete','off');i.setAttribute('autocorrect','off');
+i.style.cssText='position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;font-size:16px';document.body.appendChild(i);
+const solta=k=>{const o={key:k,bubbles:true,cancelable:true};document.dispatchEvent(new KeyboardEvent('keydown',o));document.dispatchEvent(new KeyboardEvent('keyup',o))};
+document.addEventListener('pointerdown',e=>{if(e.target.closest('#grade'))setTimeout(()=>i.focus({preventScroll:true}),0)},true);document.addEventListener('touchend',e=>{if(e.target.closest&&e.target.closest('#grade'))i.focus({preventScroll:true})},true);
+i.addEventListener('beforeinput',e=>{if(e.inputType==='deleteContentBackward'){e.preventDefault();solta('Backspace')}});
+i.addEventListener('input',()=>{const v=i.value;i.value='';for(const ch of v)if(/\S/.test(ch))solta(ch.toLowerCase())});
+i.addEventListener('keydown',e=>{e.stopPropagation()},true);})();</script></body></html>

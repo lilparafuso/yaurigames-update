@@ -13,6 +13,7 @@ small{color:#889;margin:8px}
 <small>Mouse ou ← → movem a raquete · Clique/Espaço lança a bola · P pausa</small>
 <script src="dados/progresso.js"></script>
 <script src="shared.js"></script>
+<script>Yauri.toque({cruz:{cima:null,baixo:null},acoes:[{k:'Enter',t:'↻'},{k:' ',t:'Lançar'}]})</script>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=640,H=480;
 const COR=['#ef4444','#f97316','#facc15','#4ade80','#38bdf8','#a78bfa'];
@@ -21,7 +22,7 @@ function fasePronta(f){blocos=[];const lin=Math.min(8,4+f);for(let r=0;r<lin;r++
 function novo(){pad={x:270,w:100,h:12};vidas=3;pts=0;fase=1;fim=false;pausa=false;ups=[];quebrados=0;fasePronta(1);reset()}
 function reset(){presa=true;bola={x:320,y:440,vx:0,vy:0,r:7,v:5}}
 function lanca(){if(presa&&!fim){presa=false;bola.vx=2.5*(Math.random()<.5?1:-1);bola.vy=-4.5}}
-cv.addEventListener('mousemove',e=>{const x=(e.clientX-cv.getBoundingClientRect().left)*(W/cv.clientWidth);pad.x=Math.max(0,Math.min(W-pad.w,x-pad.w/2))});
+cv.style.touchAction='none';cv.addEventListener('pointermove',e=>{const x=(e.clientX-cv.getBoundingClientRect().left)*(W/cv.clientWidth);pad.x=Math.max(0,Math.min(W-pad.w,x-pad.w/2))});
 cv.addEventListener('click',lanca);
 const T={};addEventListener('keydown',e=>{T[e.key]=1;if(e.key===' '){e.preventDefault();lanca()}if(e.key.toLowerCase()==='p')pausa=!pausa;if(e.key==='Enter'&&fim)novo()});addEventListener('keyup',e=>T[e.key]=0);
 function passo(){

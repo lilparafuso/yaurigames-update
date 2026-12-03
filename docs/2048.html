@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><title>2048</title>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>2048</title>
 <style>
 body{margin:0;background:#faf8ef;color:#776e65;font-family:sans-serif;text-align:center}
-#g{display:grid;grid-template-columns:repeat(4,90px);gap:10px;background:#bbada0;padding:10px;border-radius:8px;width:fit-content;margin:10px auto}
-.t{width:90px;height:90px;border-radius:5px;background:#cdc1b4;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:bold}
+#g{display:grid;grid-template-columns:repeat(4,min(90px,20vw));touch-action:none;gap:10px;background:#bbada0;padding:10px;border-radius:8px;width:fit-content;margin:10px auto}
+.t{width:min(90px,20vw);height:min(90px,20vw);border-radius:5px;background:#cdc1b4;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:bold}
 button{padding:8px 16px;font-size:16px;cursor:pointer}
+@media (max-width:500px){#g{gap:2vw;padding:2vw}.t{font-size:min(32px,7vw)}}
 </style></head><body>
 <h2>2048 — Pontos: <span id="s">0</span></h2>
 <div id="g"></div>
@@ -12,6 +13,7 @@ button{padding:8px 16px;font-size:16px;cursor:pointer}
 <button onclick="init()">Novo jogo</button> <a href="index.html">Menu</a>
 <script src="dados/progresso.js"></script>
 <script src="shared.js"></script>
+<script>Yauri.deslizar(document.body)</script>
 <script>
 const col={0:'#cdc1b4',2:'#eee4da',4:'#ede0c8',8:'#f2b179',16:'#f59563',32:'#f67c5f',64:'#f65e3b',128:'#edcf72',256:'#edcc61',512:'#edc850',1024:'#edc53f',2048:'#edc22e'};
 let b,score,pago=0,maxB=0;

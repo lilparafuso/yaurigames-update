@@ -7,6 +7,9 @@ COMO ABRIR
   Copie a pasta INTEIRA para o pendrive (não só o index.html).
 
 O QUE TEM
+  - 📖 Aberturas do jeito fácil: 16 aulas explicando cada lance (Italiana,
+    Espanhola, Siciliana, Francesa, Caro-Kann, Escandinava, Gambito da Dama,
+    Londres, gambitos, armadilhas e como punir cravadas e erros populares).
   - 🎓 Aulas: curso completo do zero ao avançado (3 níveis, 30+ aulas,
     centenas de exercícios): movimento das peças, xeque, roque, notação,
     aberturas, armadilhas, garfo, cravada, espeto, ataque descoberto, mates em

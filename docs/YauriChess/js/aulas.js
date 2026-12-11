@@ -120,8 +120,9 @@
     tab.limparSetas(); tab.limparSelo(); tab.destaques = []; feedback('', '');
     $('au-opcoes').innerHTML = '';
     ['au-dica', 'au-sol'].forEach(id => $(id).style.display = ['quiz'].includes(ex.t) ? 'none' : '');
-    $('au-reset').style.display = ['jogar', 'seq', 'lance'].includes(ex.t) ? '' : 'none';
-    $('au-sol').style.display = ['quiz', 'jogar'].includes(ex.t) ? 'none' : '';
+    $('au-reset').style.display = ['jogar', 'seq', 'lance', 'guia'].includes(ex.t) ? '' : 'none';
+    $('au-sol').style.display = ['quiz', 'jogar', 'guia'].includes(ex.t) ? 'none' : '';
+    if (ex.t === 'guia') $('au-dica').style.display = 'none';
     let txt = ex.p;
     if (ex.t === 'quiz') {
       mostrarFen(ex.fen || '8/8/8/8/8/8/8/8 w - - 0 1', ex.fen && ex.fen.split(' ')[1] === 'b' ? 'b' : 'w');
@@ -144,6 +145,10 @@
       mostrarFen(ex.fen, ex.cor);
       txt = `<b>${ex.nome}</b> — ` + txt;
       if (ex.cor !== 'w') jogarDaLinha();
+    } else if (ex.t === 'guia') {
+      S.chess = new Chess(ex.fen); S.i = 0; S.cor = ex.cor; S.log = [];
+      mostrarFen(ex.fen, ex.cor);
+      txt = `<b>${ex.nome}</b> — ` + txt + ` <small>(você joga de ${ex.cor === 'w' ? 'brancas' : 'pretas'})</small><div id="au-guia" class="au-guia"></div>`;
     } else if (ex.t === 'jogar') {
       S.chess = new Chess(ex.fen); S.cor = S.chess.turn(); S.lances = 0;
       mostrarFen(ex.fen, S.cor);
@@ -152,6 +157,57 @@
     }
     $('au-texto').innerHTML = `<p>${txt}</p>`;
     if (ex.t === 'jogar') contador();
+    if (ex.t === 'guia') proximoGuia();
+  }
+
+  /* ---------- guia (abertura explicada lance por lance) ---------- */
+  const NOMEPT = { p: 'peão', n: 'cavalo', b: 'bispo', r: 'torre', q: 'dama', k: 'rei' };
+  const sanPt = (san) => san.replace(/[KQRN]/g, ch => ({ K: 'R', Q: 'D', R: 'T', N: 'C' })[ch]);
+  function descLance(u) {
+    const m = S.chess.moves({ verbose: true }).find(x => x.from + x.to + (x.promotion || '') === u || x.from + x.to === u.slice(0, 4));
+    if (!m) return { san: u, txt: u };
+    let t;
+    if (m.flags.includes('k')) t = 'roque pequeno';
+    else if (m.flags.includes('q')) t = 'roque grande';
+    else t = `${NOMEPT[m.piece]} ${m.captured ? 'captura em' : 'vai para'} ${m.to}`;
+    const san = m.san.startsWith('O-O') ? m.san : sanPt(m.san);
+    return { san, txt: t };
+  }
+  function mostrarGuia() {
+    const el = $('au-guia'); if (!el) return;
+    el.innerHTML = S.log.slice(-2).map(l => `<div class="${l.cls}">${l.html}</div>`).join('');
+  }
+  function proximoGuia() {
+    const ex = S.ex;
+    if (S.i >= ex.linha.length) { mostrarGuia(); return acertou(ex.fim); }
+    const u = ex.linha[S.i], d = descLance(u), c = ex.coment[S.i] || '';
+    if (S.chess.turn() === S.cor) {
+      S.log.push({ cls: 'eu', html: `👉 <b>Sua vez: ${d.san}</b> <small>(${d.txt})</small><br>${c}` });
+      mostrarGuia();
+      tab.desenharSetas([{ de: u.slice(0, 2), para: u.slice(2, 4) }]);
+      if (App.cfg.voz && window.Som.falar) window.Som.falar(c);
+      S.travado = false;
+    } else {
+      S.travado = true; const g = S.geracao;
+      setTimeout(() => {
+        if (!S || S.geracao !== g) return;
+        const dd = descLance(u);
+        const m = S.chess.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
+        som(m); redesenhar(m);
+        S.log.push({ cls: 'ele', html: `♟ <b>${S.cor === 'w' ? 'Pretas' : 'Brancas'}: ${dd.san}</b> <small>(${dd.txt})</small><br>${c}` });
+        S.i++; proximoGuia();
+      }, S.i === 0 ? 500 : 1100);
+    }
+  }
+  function passoGuia(uci, fen0) {
+    const certo = S.ex.linha[S.i];
+    if (uci !== certo && uci.slice(0, 4) !== certo.slice(0, 4)) {
+      desfazer(fen0, 'Siga a seta 😉 — esse é o lance da abertura.');
+      const g = S.geracao; setTimeout(() => { if (S && S.geracao === g) tab.desenharSetas([{ de: certo.slice(0, 2), para: certo.slice(2, 4) }]); }, 850);
+      return;
+    }
+    feedback('Isso!', 'ok');
+    S.i++; proximoGuia();
   }
 
   function acertou(msgTxt) {
@@ -221,6 +277,7 @@
     let m; try { m = S.chess.move({ from: de, to: para, promotion: promo }); } catch (e) { return; }
     som(m); tab.limparSetas(); tab.destaques = []; redesenhar(m);
     if (ex.t === 'seq') return passoSeq(uci, fen0);
+    if (ex.t === 'guia') return passoGuia(uci, fen0);
     if (ex.t === 'jogar') return passoJogar(m);
     // lance / mate em N
     if (S.chess.isCheckmate()) return acertou('Xeque-mate! ♚');
@@ -326,7 +383,7 @@
   /* ---------- dica e solução ---------- */
   function primeiroCerto() {
     const ex = S.ex;
-    if (ex.t === 'seq') return ex.linha[S.i];
+    if (ex.t === 'seq' || ex.t === 'guia') return ex.linha[S.i];
     if (ex.t === 'lance') {
       if (S.no.ok && S.no.ok !== 'mate' && Object.keys(S.no.ok).length) return Object.keys(S.no.ok)[0];
       for (const m of S.chess.moves({ verbose: true })) { const c = new Chess(S.chess.fen()); c.move(m.san); if (c.isCheckmate()) return m.from + m.to + (m.promotion || ''); }

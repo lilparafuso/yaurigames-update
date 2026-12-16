@@ -122,7 +122,7 @@
     <div id="rev-lista">
       <h1 class="titulo-tela">Revisão de partidas</h1>
       <p class="sub">Suas últimas partidas ficam salvas aqui para você revisar com o treinador.</p>
-      <div class="atalhos"><button class="btn" id="btn-importar">📥 Importar partida (PGN)</button></div>
+      <div class="atalhos"><button class="btn verde" id="btn-importar">📥 Revisar partida do chess.com / Lichess</button></div>
       <div class="lista-hist" id="hist"></div>
     </div>
     <div id="rev-detalhe" style="display:none">
@@ -148,6 +148,14 @@
             <button class="btn pequeno" id="r-sair">✕ Fechar</button>
           </div>
           <div class="msg" id="r-comentario">Use as setas ◀ ▶ do teclado para navegar.</div>
+          <div class="r-analise" id="r-analise">
+            <div class="ra-topo"><b>🧠 Análise</b><small id="ra-prof"></small>
+              <button class="btn pequeno" id="ra-ameaca" title="O que o adversário quer fazer?">❓ Ameaça</button>
+              <button class="btn pequeno" id="ra-liga">Motor: ligado</button></div>
+            <div id="ra-var" class="ra-var"></div>
+            <div id="ra-linhas" class="ra-linhas"></div>
+            <small class="sub">💡 Arraste as peças no tabuleiro para testar lances. Clique numa linha para jogar o lance dela.</small>
+          </div>
           <div class="lances" id="r-lances" style="max-height:200px"></div>
           <table class="tabela-classes" id="r-classes"></table>
           <div id="r-momentos"></div>
@@ -225,6 +233,25 @@
   </div>
 </div>
 
+<div class="modal-fundo" id="m-importar">
+  <div class="modal">
+    <h2>📥 Revisar partida de fora</h2>
+    <p class="sub">Traga suas partidas do chess.com, Lichess ou qualquer site e o treinador analisa lance por lance.</p>
+    <div class="opcoes" id="im-abas"><button data-v="chesscom">♟ chess.com</button><button data-v="lichess">🐴 Lichess</button><button data-v="colar">📋 Colar PGN / link</button></div>
+    <div id="im-site" style="margin-top:12px">
+      <div style="display:flex;gap:8px"><input id="im-user" type="text" autocomplete="off" autocapitalize="off" style="flex:1"><button class="btn verde" id="im-buscar">Buscar</button></div>
+    </div>
+    <div id="im-colar" style="margin-top:12px;display:none">
+      <textarea id="im-pgn" rows="8" style="width:100%;font-family:monospace" placeholder="Cole aqui o PGN (de qualquer site) ou um link do Lichess"></textarea>
+      <div class="linha-op"><span>Eu joguei de</span><select id="im-cor"><option value="w">Brancas</option><option value="b">Pretas</option><option value="">Não joguei (analisar os dois lados)</option></select></div>
+      <small class="sub">No chess.com: abra a partida → <b>Compartilhar</b> → <b>PGN</b> → Copiar.</small>
+    </div>
+    <div class="feedback" id="im-aviso">&nbsp;</div>
+    <div class="im-lista" id="im-lista"></div>
+    <div class="rodape"><button class="btn" id="im-fechar">Fechar</button><button class="btn verde" id="im-ok" >Analisar</button></div>
+  </div>
+</div>
+
 <div class="modal-fundo" id="m-pgn">
   <div class="modal">
     <h2 id="pg-titulo">PGN</h2>
@@ -253,5 +280,6 @@
 <script src="js/aulas_dados.js"></script>
 <script src="js/aulas_aberturas.js"></script>
 <script src="js/aulas.js"></script>
+<script src="js/importar.js"></script>
 </body>
 </html>

@@ -14,10 +14,21 @@
   const ORDEM = ['brilhante', 'otimo', 'melhor', 'teoria', 'bom', 'imprecisao', 'erro', 'capivarada'];
 
   function iniciarUI() {
-    tab = new window.Tabuleiro($('r-tabuleiro'), { lancesDe: () => [], podeSelecionar: () => false, aoMover: () => {} });
+    tab = new window.Tabuleiro($('r-tabuleiro'), {
+      lancesDe: (sq) => { const c = new Chess(fenAtual()); const v = {}; for (const m of c.moves({ square: sq, verbose: true })) v[m.to] = { to: m.to, captura: !!m.captured }; return Object.values(v); },
+      podeSelecionar: (sq, tc) => !!(R && R.evals.length && tc[0] === new Chess(fenAtual()).turn()),
+      aoMover: (de, para) => {
+        const c = new Chess(fenAtual()); const cand = c.moves({ square: de, verbose: true }).filter(m => m.to === para);
+        if (!cand.length) return;
+        if (cand[0].promotion) { tab.mostrarPromocao(c.turn(), para, (pp) => testar(de + para + pp), () => mostrarAtual()); return; }
+        testar(de + para);
+      },
+    });
+    $('ra-liga').onclick = () => { motorLigado = !motorLigado; $('ra-liga').textContent = 'Motor: ' + (motorLigado ? 'ligado' : 'desligado'); analisarAqui(); };
+    $('ra-ameaca').onclick = ameaca;
     $('r-ini').onclick = () => irPara(0);
-    $('r-ant').onclick = () => irPara(R.ply - 1);
-    $('r-prox').onclick = () => irPara(R.ply + 1);
+    $('r-ant').onclick = () => passo(-1);
+    $('r-prox').onclick = () => passo(1);
     $('r-fim').onclick = () => irPara(R.n);
     $('r-virar').onclick = () => { tab.virar(); jogadores(); avalBarra(); };
     $('r-sair').onclick = () => mostrarLista();
@@ -41,8 +52,8 @@
     };
     window.addEventListener('keydown', (e) => {
       if (App.telaAtual !== 'revisao' || !R || $('rev-detalhe').style.display === 'none') return;
-      if (e.key === 'ArrowLeft') { irPara(R.ply - 1); e.preventDefault(); }
-      else if (e.key === 'ArrowRight') { irPara(R.ply + 1); e.preventDefault(); }
+      if (e.key === 'ArrowLeft') { passo(-1); e.preventDefault(); }
+      else if (e.key === 'ArrowRight') { passo(1); e.preventDefault(); }
       else if (e.key === 'Home') irPara(0);
       else if (e.key === 'End') irPara(R.n);
     });
@@ -59,6 +70,15 @@
     box.innerHTML = '';
     hist.forEach((h) => {
       const bot = window.BOTS.find(b => b.id === h.botId);
+      if (h.nomes) {
+        const res2 = !h.resultado.vencedor ? 'Empate' : h.modo === 'local' ? (h.resultado.vencedor === 'w' ? 'Brancas venceram' : 'Pretas venceram') : (h.resultado.vencedor === h.corUsuario ? 'Você venceu' : 'Você perdeu');
+        const d2 = new Date(h.data);
+        const el2 = document.createElement('div'); el2.className = 'item';
+        el2.innerHTML = `<div class="t"><b>📥 ${h.nomes.w} vs ${h.nomes.b}</b> — ${res2}<small>${h.resultado.motivo} · ${Math.ceil(h.jogadas.length / 2)} lances · ${d2.toLocaleDateString('pt-BR')}</small></div>`;
+        const c1 = document.createElement('button'); c1.className = 'btn verde pequeno'; c1.textContent = '📊 Revisar'; c1.onclick = () => abrir(h);
+        const c2 = document.createElement('button'); c2.className = 'btn pequeno'; c2.textContent = '🗑'; c2.onclick = () => { App.salvar('historico', App.ler('historico', []).filter(x => x.id !== h.id)); mostrarLista(); };
+        el2.append(c1, c2); box.appendChild(el2); return;
+      }
       const nomeAdv = h.importada ? '📥 partida importada' : bot ? `${bot.avatar} ${bot.nome}` : '👥 Dois jogadores';
       let res = 'Empate';
       if (h.resultado.vencedor) res = h.modo === 'local' ? (h.resultado.vencedor === 'w' ? 'Brancas venceram' : 'Pretas venceram') : (h.resultado.vencedor === h.corUsuario ? 'Você venceu' : 'Você perdeu');
@@ -133,6 +153,7 @@
   /* ---------- Resumo (precisão, contagens, momentos críticos) ---------- */
   function nomeLado(cor) {
     const e = R.entry;
+    if (e.nomes) return e.nomes[cor] + (e.modo !== 'local' && cor === e.corUsuario ? ' (você)' : '');
     if (e.modo === 'local') return cor === 'w' ? 'Brancas' : 'Pretas';
     if (cor === e.corUsuario) return 'Você';
     const b = window.BOTS.find(x => x.id === e.botId);
@@ -210,16 +231,16 @@
     const mk = (el, cor) => {
       const bot = window.BOTS.find(b => b.id === e.botId);
       let av = cor === 'w' ? '⬜' : '⬛';
-      if (e.modo !== 'local') av = cor === e.corUsuario ? '🙂' : (bot ? bot.avatar : '🤖');
+      if (e.modo !== 'local') av = cor === e.corUsuario ? '🙂' : (bot ? bot.avatar : e.nomes ? '👤' : '🤖');
       el.innerHTML = `<div class="av">${av}</div><div class="info"><div class="nome">${nomeLado(cor)}</div></div>`;
     };
     mk($('r-jog-topo'), topoCor); mk($('r-jog-baixo'), topoCor === 'w' ? 'b' : 'w');
   }
 
-  function avalBarra() {
+  function avalBarra(pVar) {
     const col = $('r-aval');
     if (!R || !R.evals.length) { col.classList.add('vazia'); return; }
-    const p = R.evals[R.ply];
+    const p = pVar != null ? pVar : R.evals[R.ply];
     col.classList.remove('vazia');
     col.classList.toggle('invertida', tab.orientacao === 'b');
     col.querySelector('.branco').style.height = Coach.winPct(p) + '%';
@@ -230,8 +251,102 @@
   }
 
   /* ---------- Ir para um lance ---------- */
+  /* ---------- Análise: testar lances (variantes) + linhas do motor ---------- */
+  let motorLigado = true, gerAn = 0;
+  function fenAtual() { if (!R) return new Chess().fen(); return R.var && R.var.idx > 0 ? R.var.fens[R.var.idx] : R.fens[R.var ? R.var.base : R.ply]; }
+  function sanLista(fen, ucis, max) {
+    const c = new Chess(fen); const out = [];
+    for (const u of ucis.slice(0, max || 99)) {
+      let m; try { m = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); } catch (e) { break; }
+      if (!m) break;
+      const n = c.moveNumber() - (m.color === 'b' ? 1 : 0);
+      out.push((m.color === 'w' ? n + '. ' : (out.length ? '' : n + '… ')) + m.san);
+    }
+    return out.join(' ');
+  }
+  function testar(uci) {
+    // se for o próximo lance da partida, só avança
+    if (!R.var && R.ply < R.n) { const m = R.movs[R.ply]; if (m.from + m.to + (m.promotion || '') === uci || (m.from + m.to === uci && !m.promotion)) { irPara(R.ply + 1); return; } }
+    if (!R.var) R.var = { base: R.ply, fens: [R.fens[R.ply]], movs: [null], idx: 0 };
+    const c = new Chess(R.var.fens[R.var.idx]);
+    let m; try { m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }); } catch (e) { mostrarAtual(); return; }
+    R.var.fens = R.var.fens.slice(0, R.var.idx + 1).concat([c.fen()]);
+    R.var.movs = R.var.movs.slice(0, R.var.idx + 1).concat([m]);
+    R.var.idx++;
+    if (m.captured) window.Som.capturar(); else window.Som.mover();
+    mostrarAtual(true);
+  }
+  function sairVar() { if (!R || !R.var) return; const b = R.var.base; R.var = null; irPara(b); }
+  function passo(d) {
+    if (!R) return;
+    if (R.var) {
+      const i = R.var.idx + d;
+      if (i <= 0) return sairVar();
+      if (i < R.var.fens.length) { R.var.idx = i; mostrarAtual(true); }
+      return;
+    }
+    irPara(R.ply + d);
+  }
+  function mostrarAtual(animar) {
+    if (!R) return;
+    if (!R.var) return irPara(R.ply);
+    const v = R.var, c = new Chess(v.fens[v.idx]), m = v.movs[v.idx];
+    let rei = null;
+    if (c.inCheck()) for (const l of c.board()) for (const p of l) if (p && p.type === 'k' && p.color === c.turn()) rei = p.square;
+    tab.atualizar({ tab: c.board(), ultimo: m ? { from: m.from, to: m.to } : null, casaXeque: rei, animar: !!animar });
+    tab.limparSetas(); tab.limparSelo();
+    const ucis = v.movs.slice(1).map(x => x.from + x.to + (x.promotion || ''));
+    const com = $('r-comentario'); com.style.borderLeftColor = '#5aa9e6';
+    com.innerHTML = `🧪 <b>Testando um lance</b> (a partida está guardada).`;
+    const b = document.createElement('button'); b.className = 'btn pequeno acao'; b.textContent = '↩ Voltar para a partida'; b.onclick = sairVar; com.appendChild(b);
+    $('ra-var').innerHTML = 'Variante: ' + sanLista(v.fens[0], ucis).replace(/(\S+)$/, '<b>$1</b>');
+    $('r-lances').querySelectorAll('.lance').forEach(el => el.classList.toggle('atual', +el.dataset.ply === v.base));
+    analisarAqui();
+  }
+  async function analisarAqui() {
+    const g = ++gerAn;
+    const box = $('ra-linhas');
+    if (!motorLigado) { box.innerHTML = ''; $('ra-prof').textContent = ''; return; }
+    const fen = fenAtual(), c = new Chess(fen);
+    if (c.isGameOver()) { box.innerHTML = `<div class="ra-l"><span class="ev">${c.isCheckmate() ? '#' : '½'}</span> ${c.isCheckmate() ? 'Xeque-mate.' : 'Empate.'}</div>`; return; }
+    box.innerHTML = '<div class="ra-l">Pensando…</div>';
+    await new Promise(r => setTimeout(r, 120));
+    if (g !== gerAn) return;
+    App.motorAna.parar();
+    let an; try { an = await App.motorAna.analisar(fen, { tempoMs: 1400, multipv: 3 }); } catch (e) { return; }
+    if (g !== gerAn || !R) return;
+    const ls = (an.linhas || []).filter(l => l && l.mov);
+    $('ra-prof').textContent = ls[0] && ls[0].prof ? ` · profundidade ${ls[0].prof}` : '';
+    box.innerHTML = '';
+    ls.forEach((l, i) => {
+      const pb = Coach.pontuacaoBrancas(l, fen);
+      const el = document.createElement('div'); el.className = 'ra-l' + (i === 0 ? ' top' : '');
+      const why = i === 0 ? Coach.descreverLance(fen, l.mov, l) : '';
+      el.innerHTML = `<span class="ev ${pb >= 0 ? 'b' : 'p'}">${Coach.textoAval(pb)}</span> <span class="pv">${sanLista(fen, l.pv || [l.mov], 8)}</span>` + (why ? `<div class="why">💬 ${why}</div>` : '');
+      el.onclick = () => testar(l.mov);
+      box.appendChild(el);
+    });
+    if (ls[0] && R.var) avalBarra(Coach.pontuacaoBrancas(ls[0], fen));
+    if (ls[0]) tab.desenharSetas(ls.slice(0, 2).map((l, i) => ({ de: l.mov.slice(0, 2), para: l.mov.slice(2, 4), cor: i ? 'rgba(129,182,76,.45)' : undefined })));
+  }
+  async function ameaca() {
+    if (!R) return;
+    const fen = fenAtual(); const p = fen.split(' ');
+    const c0 = new Chess(fen);
+    if (c0.inCheck()) { $('ra-var').innerHTML = '⚠ Você está em xeque: a ameaça é capturar o rei!'; return; }
+    p[1] = p[1] === 'w' ? 'b' : 'w'; p[3] = '-';
+    let f2; try { f2 = new Chess(p.join(' ')).fen(); } catch (e) { return; }
+    $('ra-var').innerHTML = '❓ Procurando a ameaça…';
+    let an; try { an = await App.motorAna.analisar(f2, { tempoMs: 900, multipv: 1 }); } catch (e) { return; }
+    const l = an.linhas && an.linhas[0]; if (!l || !l.mov) { $('ra-var').innerHTML = 'Nenhuma ameaça clara.'; return; }
+    const lado = p[1] === 'w' ? 'As brancas' : 'As pretas';
+    $('ra-var').innerHTML = `❓ Se fosse a vez delas, <b>${lado.toLowerCase()}</b> jogariam <b>${sanLista(f2, [l.mov])}</b>: ${Coach.descreverLance(f2, l.mov, l) || 'é o lance mais perigoso.'}`;
+    tab.desenharSetas([{ de: l.mov.slice(0, 2), para: l.mov.slice(2, 4), cor: 'rgba(235,70,60,.85)' }]);
+  }
+
   function irPara(ply, opc) {
     if (!R || !R.evals.length) return;
+    if (R.var) R.var = null;
     ply = Math.max(0, Math.min(R.n, ply));
     R.ply = ply;
     const c = new Chess(R.fens[ply]);
@@ -261,6 +376,8 @@
     const atual = $('r-lances').querySelector('.atual'); if (atual) atual.scrollIntoView({ block: 'nearest' });
     avalBarra();
     desenharGrafico();
+    $('ra-var').innerHTML = '';
+    analisarAqui();
     window.Som[m ? (m.captured ? 'capturar' : 'mover') : 'mover']();
   }
 

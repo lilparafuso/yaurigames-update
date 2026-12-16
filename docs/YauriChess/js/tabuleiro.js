@@ -188,7 +188,8 @@
       const defs = document.createElementNS(NS, 'defs');
       defs.innerHTML = '<marker id="ponta" markerWidth="4" markerHeight="4" refX="2.2" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 z" fill="rgba(129,182,76,.95)"/></marker>';
       this.svg.appendChild(defs);
-      for (const s of lista) {
+      lista.forEach((s, i) => { if (s.cor) defs.innerHTML += '<marker id="ponta' + i + '" markerWidth="4" markerHeight="4" refX="2.2" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 z" fill="' + s.cor + '"/></marker>'; });
+      for (const [i, s] of lista.entries()) {
         const a = this.posicao(s.de), b = this.posicao(s.para);
         const x1 = a.x * 8 + 50, y1 = a.y * 8 + 50, x2 = b.x * 8 + 50, y2 = b.y * 8 + 50;
         const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
@@ -196,8 +197,8 @@
         const l = document.createElementNS(NS, 'line');
         l.setAttribute('x1', x1); l.setAttribute('y1', y1);
         l.setAttribute('x2', x2 - dx / len * rec); l.setAttribute('y2', y2 - dy / len * rec);
-        l.setAttribute('stroke', 'rgba(129,182,76,.85)'); l.setAttribute('stroke-width', 16);
-        l.setAttribute('stroke-linecap', 'round'); l.setAttribute('marker-end', 'url(#ponta)');
+        l.setAttribute('stroke', s.cor || 'rgba(129,182,76,.85)'); l.setAttribute('stroke-width', 16);
+        l.setAttribute('stroke-linecap', 'round'); l.setAttribute('marker-end', s.cor ? 'url(#ponta' + i + ')' : 'url(#ponta)');
         this.svg.appendChild(l);
       }
     }

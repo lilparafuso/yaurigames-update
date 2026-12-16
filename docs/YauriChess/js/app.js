@@ -193,7 +193,7 @@
       window.Revisao.abrir({ id: Date.now(), data: Date.now(), modo: 'local', botId: null, corUsuario: 'w', importada: true,
         resultado: { vencedor: r === '1-0' ? 'w' : r === '0-1' ? 'b' : null, motivo: 'Partida importada' }, jogadas: ucis.map(u => ({ uci: u })) });
     };
-    $('btn-importar').onclick = () => App.mostrarPGN('', 'importar');
+    window.Importar.iniciar();
 
     // configurações
     $('btn-config').onclick = () => {

@@ -18,7 +18,8 @@ O QUE TEM
     Gambiteiro (trapaceiro), além dos bots de ~400 a ~3200 de Elo.
   - Pré-lance (premove): marque seu lance enquanto o computador pensa.
   - Desenhar setas e marcar casas (botão direito, ou o botão ✏️ no celular).
-  - PGN: copie suas partidas ou importe partidas do chess.com/lichess na Revisão.
+  - Revisão de partidas de fora: busque pelo usuário do chess.com/Lichess ou
+    cole o PGN. Modo análise: teste lances, veja as 3 melhores linhas e a ameaça.
   - Temas de tabuleiro e estilos de peça (Esmeralda e Mestre se ganham nas Aulas).
   - Treinador: dicas, nota para cada lance (Brilhante, Ótimo, Melhor, Teoria,
     Bom, Imprecisão, Erro, Capivarada), comentários em português, alertas de
